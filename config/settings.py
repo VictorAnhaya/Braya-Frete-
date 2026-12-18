@@ -53,9 +53,13 @@ TEMPLATES = [{
 WSGI_APPLICATION = "config.wsgi.application"
 
 # Local: SQLite. Render: DATABASE_URL do Postgres (o gratuito expira em 30 dias; o pago entra sem mudar código).
-DATABASES = {"default": dj_database_url.config(default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=60)}
-if NO_RENDER and not os.getenv("DATABASE_URL"):
-    raise RuntimeError("No Render, defina DATABASE_URL com o Postgres.")
+# Aceita a URL colada com espaços, aspas ou quebra de linha em volta; o resto precisa ser a URL do Render.
+URL_DO_BANCO = os.getenv("DATABASE_URL", "").strip().strip("'\"").strip()
+if NO_RENDER and not URL_DO_BANCO.startswith(("postgres://", "postgresql://")):
+    raise RuntimeError("No Render, DATABASE_URL precisa ser a Internal Database URL do Postgres, "
+                       "começando com postgresql:// (copie em Connections, na página do banco).")
+DATABASES = {"default": dj_database_url.parse(URL_DO_BANCO, conn_max_age=60) if URL_DO_BANCO
+             else dj_database_url.parse(f"sqlite:///{BASE_DIR / 'db.sqlite3'}")}
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher", "django.contrib.auth.hashers.PBKDF2PasswordHasher"]
