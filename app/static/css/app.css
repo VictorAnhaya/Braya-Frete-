@@ -1,7 +1,7 @@
-/* BrayaFrete · paleta da BRAYA Tech (sóbria: petróleo, bronze e papel). */
+/* BrayaFrete · paleta sóbria: grafite, verde-água e papel. */
 :root {
-  --tinta: #172b3c; --petroleo: #183b50; --petroleo-escuro: #0f2a3c; --petroleo-suave: #edf2f4; --anel: rgba(24, 59, 80, .18);
-  --bronze: #9d7946; --bronze-claro: #d9c29b; --papel: #f8f7f3; --linha: #dce1e3; --apagado: #5e6e79;
+  --tinta: #16212b; --petroleo: #1d3a44; --petroleo-escuro: #111a22; --petroleo-suave: #ecf4f2; --anel: rgba(30, 138, 118, .22);
+  --bronze: #1e8a76; --bronze-claro: #7fd1bf; --papel: #f6f7f6; --linha: #dce1e3; --apagado: #5e6e79;
   --verde: #226248; --verde-suave: #eaf5ef; --ambar: #825e20; --ambar-suave: #fff3dc; --vermelho: #a3402f; --vermelho-suave: #fde9e5;
   --suave: cubic-bezier(.2, .8, .2, 1);
   --fonte: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
@@ -14,11 +14,12 @@ h1, h2 { letter-spacing: -.6px; margin: 0; }
 :focus-visible { outline: 3px solid var(--anel); outline-offset: 2px; }
 
 /* Topo */
-.topo { background: radial-gradient(120% 160% at 0% 0%, #22506b 0%, var(--petroleo) 45%, var(--petroleo-escuro) 100%); color: #fff; }
+.topo { background: linear-gradient(100deg, var(--petroleo-escuro) 0%, #1a2a33 60%, var(--petroleo) 100%); color: #fff; }
 .topo-dentro { max-width: 1340px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .marca { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
-.marca img { height: 20px; width: auto; display: block; }
-.marca-produto { padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .3); color: var(--bronze-claro); font-size: 13px; font-weight: 700; letter-spacing: 2.4px; text-transform: uppercase; }
+.marca img { width: 32px; height: 32px; display: block; border-radius: 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .12); }
+.marca-nome { color: #fff; font-size: 19px; font-weight: 500; letter-spacing: -.3px; }
+.marca-nome b { color: var(--bronze-claro); font-weight: 800; }
 .botao-fantasma { height: 36px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 8px; background: transparent; color: #fff; font: 600 12.5px var(--fonte); cursor: pointer; transition: background-color .2s, border-color .2s; }
 .botao-fantasma:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
 
@@ -65,7 +66,7 @@ select { padding-right: 30px; cursor: pointer; }
   background: var(--petroleo); color: #fff; font: 700 14px var(--fonte); cursor: pointer; overflow: hidden;
   box-shadow: 0 8px 18px -10px rgba(16, 44, 64, .9); transition: transform .2s var(--suave), box-shadow .2s, background-color .2s; }
 .botao::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, .18) 50%, transparent 70%); transform: translateX(-100%); transition: transform .6s var(--suave); }
-.botao:hover { background: #1d4861; transform: translateY(-1px); box-shadow: 0 12px 22px -12px rgba(16, 44, 64, .9); }
+.botao:hover { background: #24505c; transform: translateY(-1px); box-shadow: 0 12px 22px -12px rgba(16, 44, 64, .9); }
 .botao:hover::after { transform: translateX(100%); }
 .botao:active { transform: translateY(0); }
 .botao:disabled { cursor: progress; opacity: .85; }

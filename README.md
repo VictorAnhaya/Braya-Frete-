@@ -2,7 +2,7 @@
 
 Consulta Simples dos transportadores subcontratados: cole até 15 CNPJs ou CPFs e veja o regime de cada um
 (MEI, Simples Nacional ou regime normal) e quem gera mais crédito de ICMS e de PIS/COFINS para o mesmo frete
-e a mesma rota. Uma solução BRAYA Tech.
+e a mesma rota.
 
 ## Regras de crédito
 
