@@ -1,0 +1,93 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<section class="bf-painel bf-intro reveal">
+  <div>
+    <h2>Parâmetros</h2>
+    <p>Valem para todas as telas desta empresa: tabela de frete, cotação, análise dos CT-e, ponto de equilíbrio e reforma tributária. Cada alteração é salva sozinha e já recalcula a tabela.</p>
+  </div>
+</section>
+
+<div class="bf-grade-parametros">
+  <fieldset class="bf-painel bf-grupo reveal" data-f="grupo-custos">
+    <legend>Custos do veículo</legend>
+    <div class="bf-campos">
+      <label class="bf-campo"><span>Custo variável (R$/km)</span>
+        <input data-alvo="parametro" data-campo="custo_variavel_km" value="{{ params.custo_variavel_km|campo:2 }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Rateio do custo fixo</span>
+        <select data-alvo="parametro" data-campo="rateio_fixo">{% for codigo, nome in rateios.items %}<option value="{{ codigo }}" {% if codigo == params.rateio_fixo %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+      {% if params.por_indice %}
+      <label class="bf-campo bf-campo-largo"><span>Índice de custo fixo (% do preço)</span>
+        <input data-alvo="parametro" data-campo="indice_custo_fixo" value="{{ params.indice_custo_fixo|campo }}" inputmode="decimal" autocomplete="off">
+        <small>Vem da aba DRE &amp; Equilíbrio (custos fixos ÷ receita). Sai do preço como os tributos.</small></label>
+      {% else %}
+      <label class="bf-campo"><span>Custo fixo mensal (R$)</span>
+        <input data-alvo="parametro" data-campo="custo_fixo_mensal" value="{{ params.custo_fixo_mensal|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Km rodados por mês</span>
+        <input data-alvo="parametro" data-campo="km_mes" value="{{ params.km_mes|campo }}" inputmode="decimal" autocomplete="off"></label>
+      {% endif %}
+      <div class="bf-leitura" data-f="custo-fixo-km"><span>Custo fixo por km</span><strong>{% if params.por_indice %}no preço{% else %}{{ params.custo_fixo_km|rs:2 }}{% endif %}</strong></div>
+      <label class="bf-campo"><span>Seguro/GRIS (% da carga)</span>
+        <input data-alvo="parametro" data-campo="gris" value="{{ params.gris|campo:2 }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Valor médio da carga (R$)</span>
+        <input data-alvo="parametro" data-campo="valor_carga" value="{{ params.valor_carga|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Pedágio estimado (R$/km)</span>
+        <input data-alvo="parametro" data-campo="pedagio_km" value="{{ params.pedagio_km|campo:2 }}" inputmode="decimal" autocomplete="off">
+        <small>Usado só nas rotas sem pedágio informado.</small></label>
+    </div>
+  </fieldset>
+
+  <fieldset class="bf-painel bf-grupo reveal" data-f="grupo-tributos">
+    <legend>Tributos sobre o frete</legend>
+    <div class="bf-campos">
+      <label class="bf-campo bf-campo-largo"><span>Regime tributário</span>
+        <select data-alvo="parametro" data-campo="regime">{% for codigo, nome in regimes.items %}<option value="{{ codigo }}" {% if codigo == params.regime %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+      {% if params.regime == 'simples' %}
+      <label class="bf-campo bf-campo-largo"><span>Alíquota efetiva do DAS (%)</span>
+        <input data-alvo="parametro" data-campo="das" value="{{ params.das|campo }}" inputmode="decimal" autocomplete="off">
+        <small>Anexo III do Simples, já com o ICMS dentro. Informe a alíquota efetiva da faixa atual.</small></label>
+      {% else %}
+      <label class="bf-campo"><span>PIS (%)</span>
+        <input data-alvo="parametro" data-campo="pis" value="{{ params.pis|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>COFINS (%)</span>
+        <input data-alvo="parametro" data-campo="cofins" value="{{ params.cofins|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>IRPJ + CSLL (%)</span>
+        <input data-alvo="parametro" data-campo="irpj_csll" value="{{ params.irpj_csll|campo }}" inputmode="decimal" autocomplete="off"></label>
+      {% endif %}
+      <label class="bf-campo"><span>ICMS interno (%)</span>
+        <input data-alvo="parametro" data-campo="icms_interno" value="{{ params.icms_interno|campo }}" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <p class="bf-nota">{% if params.regime == 'real' %}No Lucro Real o IRPJ e a CSLL incidem sobre o lucro: deixe 0 ou informe uma estimativa sobre a receita.{% elif params.regime == 'presumido' %}Presunção do transporte de carga: IRPJ 15% × 8% = 1,2% e CSLL 9% × 12% = 1,08% da receita.{% else %}No Simples o DAS substitui ICMS, PIS, COFINS, IRPJ e CSLL.{% endif %} PIS e COFINS não incidem sobre o ICMS. O ICMS de cada rota segue a regra interestadual (7% do Sul e Sudeste para Norte, Nordeste, Centro-Oeste e ES; 12% nos demais) e pode ser trocado na tabela.</p>
+  </fieldset>
+
+  <fieldset class="bf-painel bf-grupo reveal" data-f="grupo-operacao">
+    <legend>Operação e margem</legend>
+    <div class="bf-campos">
+      <label class="bf-campo"><span>Margem padrão (%)</span>
+        <input data-alvo="parametro" data-campo="margem" value="{{ params.margem|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Volta vazia cobrada (%)</span>
+        <input data-alvo="parametro" data-campo="volta_vazia" value="{{ params.volta_vazia|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <label class="bf-campo"><span>Capacidade (kg)</span>
+        <input data-alvo="parametro" data-campo="capacidade_kg" value="{{ params.capacidade_kg|campo }}" inputmode="decimal" autocomplete="off"></label>
+      <div class="bf-leitura bf-destaque" data-f="custo-total-km"><span>Custo total por km</span><strong>{{ params.custo_total_km|rs:2 }}</strong>{% if params.por_indice %}<small>só o variável; o fixo vai no índice</small>{% endif %}</div>
+    </div>
+    <p class="bf-nota">Volta vazia: quanto da viagem de retorno sem carga entra no preço. 0% cobra só a ida; 100% cobra ida e volta inteiras; 50% cobra metade da volta. A coluna "Km cobrados" da tabela mostra o efeito.</p>
+  </fieldset>
+
+  <fieldset class="bf-painel bf-grupo reveal" data-f="grupo-antt">
+    <legend>Piso mínimo ANTT (referência)</legend>
+    <div class="bf-campos">
+      <label class="bf-campo bf-campo-largo"><span>Tabela</span>
+        <select data-alvo="parametro" data-campo="antt_tabela">{% for codigo, nome in tabelas_antt.items %}<option value="{{ codigo }}" {% if codigo == params.antt_tabela %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+      <label class="bf-campo"><span>Tipo de carga</span>
+        <select data-alvo="parametro" data-campo="antt_tipo">{% for codigo, nome in tipos_antt.items %}<option value="{{ codigo }}" {% if codigo == params.antt_tipo %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+      <label class="bf-campo"><span>Eixos carregados</span>
+        <select data-alvo="parametro" data-campo="antt_eixos">{% for eixos in eixos_validos %}<option value="{{ eixos }}" {% if eixos == params.antt_eixos %}selected{% endif %}>{{ eixos }} eixos</option>{% endfor %}</select></label>
+      <div class="bf-leitura"><span>Custo de deslocamento (CCD)</span><strong>{{ coeficiente.ccd|rs:4 }}/km</strong></div>
+      <div class="bf-leitura"><span>Carga e descarga (CC)</span><strong>{{ coeficiente.cc|rs:2 }}</strong></div>
+    </div>
+    <label class="bf-check"><input type="checkbox" data-alvo="parametro" data-campo="retorno_vazio" {% if params.retorno_vazio %}checked{% endif %}><span>Incluir retorno vazio no piso (0,92 × CCD × km)</span></label>
+    <p class="bf-nota">{{ vigencia_antt }}. Piso = km × CCD + CC. O retorno vazio é obrigatório para contêiner e frota dedicada ou fidelizada por razão sanitária (Res. ANTT 5.867/2020). O piso não inclui tributos nem pedágio, então a comparação usa o preço sem eles. Uso orientativo: confira na calculadora oficial da ANTT antes de contratar.</p>
+  </fieldset>
+</div>
+{% endblock %}

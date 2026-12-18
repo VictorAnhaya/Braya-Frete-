@@ -1,14 +1,30 @@
+# Plano gratuito: o serviço hiberna após 15 min sem acesso (o primeiro acesso leva cerca de 1 minuto) e o
+# Postgres gratuito expira 30 dias depois de criado. Para vender, troque os dois para planos pagos.
 services:
   - type: web
     name: braya-frete
     runtime: python
-    plan: free  # hiberna após 15 min sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto
+    plan: free
+    region: virginia
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
     healthCheckPath: /saude
     autoDeploy: true
     envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
       - key: SECRET_KEY
         generateValue: true
-      - key: BRAYA_SENHA
+      - key: DATABASE_URL
+        fromDatabase:
+          name: braya-frete-banco
+          property: connectionString
+      - key: ADMIN_USUARIO
         sync: false
+      - key: ADMIN_SENHA
+        sync: false
+
+databases:
+  - name: braya-frete-banco
+    plan: free
+    region: virginia

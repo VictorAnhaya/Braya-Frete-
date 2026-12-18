@@ -1,0 +1,104 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+{% if not total_ctes_base %}
+<section class="bf-painel bf-vazio-grande reveal">
+  <h2>Nenhum CT-e importado ainda</h2>
+  <p>A análise compara o que foi cobrado em cada CT-e com a tabela, o custo estimado e o piso da ANTT. Comece importando os XML dos CT-e emitidos.</p>
+  <a class="button btn-primary" href="{% url 'frete:aba' empresa.pk 'cte' %}">Importar CT-e</a>
+</section>
+{% else %}
+<form method="get" data-consulta class="bf-painel bf-filtros reveal">
+  <div class="bf-painel-cabeca"><div><h2>Análise de fretes</h2><p>O que foi cobrado nos CT-e importados, comparado com a tabela, o custo estimado e o piso da ANTT.</p></div></div>
+  <div class="bf-filtros-linha">
+    <label class="bf-campo"><span>De</span><input type="date" name="de" value="{{ filtros.de|date:'Y-m-d' }}"></label>
+    <label class="bf-campo"><span>Até</span><input type="date" name="ate" value="{{ filtros.ate|date:'Y-m-d' }}"></label>
+    <input type="hidden" name="ratear" value="0">
+    <label class="bf-check"><input type="checkbox" name="ratear" value="1" {% if filtros.ratear %}checked{% endif %}><span>Ratear o custo pelo peso (carga fracionada)</span></label>
+  </div>
+  <div class="bf-chips" role="radiogroup" aria-label="Visão">
+    {% for codigo, nome in visoes.items %}<label class="bf-chip{% if filtros.visao == codigo %} ativo{% endif %}"><input type="radio" name="visao" value="{{ codigo }}" {% if filtros.visao == codigo %}checked{% endif %}>{{ nome }}</label>{% endfor %}
+  </div>
+</form>
+
+{% with t=analise.total %}
+<div class="bf-kpis reveal" data-f="analise-kpis">
+  <article><span>CT-e no período</span><strong>{{ t.quantidade|num }}</strong>{% if analise.periodo %}<small>{{ analise.periodo.0|date:'d/m/Y' }} a {{ analise.periodo.1|date:'d/m/Y' }}</small>{% endif %}</article>
+  <article><span>Faturamento</span><strong>{{ t.faturamento|rs }}</strong></article>
+  <article><span>ICMS destacado</span><strong>{{ t.icms|rs }}</strong></article>
+  <article><span>Ticket médio</span><strong>{{ t.ticket|rs }}</strong></article>
+  <article class="{% if t.margem is not None and t.margem < 0 %}bf-alerta{% endif %}"><span>Margem estimada</span><strong>{{ t.margem|pct }}</strong><small>resultado {{ t.resultado|rs }}</small></article>
+  <article class="{% if t.piso_abaixo %}bf-alerta{% else %}bf-ok{% endif %}"><span>Abaixo do piso ANTT</span><strong>{{ t.piso_abaixo }} de {{ t.piso_comparados }}</strong><small>CT-e de lotação comparados</small></article>
+</div>
+{% endwith %}
+
+<section class="bf-painel bf-tabela-painel reveal">
+  <div class="bf-barra">
+    <p class="bf-nota bf-nota-topo" data-f="analise-notas">
+      {% if analise.sem_km %}<b>{{ analise.sem_km }} CT-e sem km da rota</b> (sem custo estimado nem piso): informe os km no <a href="{% url 'frete:aba' empresa.pk 'cte' %}">De-Para de rotas</a>. {% endif %}
+      {% if analise.km_estimado %}{{ analise.km_estimado }} CT-e com km estimado pela distância entre capitais (veja a aba Cotação por UF). {% endif %}
+      {% if analise.complementos %}{{ analise.complementos }} CT-e de complemento ficam fora da margem (não são uma viagem nova). {% endif %}
+      {% if analise.fracionados %}{{ analise.fracionados }} CT-e fracionados (peso abaixo de metade da capacidade) não são comparados com o piso ANTT. {% endif %}
+      {% if analise.anulacoes %}{{ analise.anulacoes }} CT-e de anulação fora da análise.{% endif %}
+    </p>
+    <a class="button light bf-botao" data-f="analise-exportar" href="{{ exportar }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Exportar CSV</a>
+  </div>
+  <div class="bf-rolagem" data-f="analise-tabela">
+    {% if filtros.visao == 'uf' %}
+    <table class="bf-tabela">
+      <thead><tr><th scope="col">UF destino</th><th scope="col">CT-e</th><th scope="col">Faturamento</th><th scope="col">Ticket médio</th><th scope="col">Peso (t)</th><th scope="col">R$/t praticado</th><th scope="col">R$/t tabela</th><th scope="col">Dif.</th><th scope="col">Preço tabela médio (viagem)</th><th scope="col">Margem estimada</th><th scope="col">Piso ANTT</th></tr></thead>
+      <tbody>{% for g in grupos %}{% with tab=g.preco_tabela_medio %}
+        <tr><th scope="row"><b>{{ g.rotulo }}</b> <small class="bf-inline">{{ g.detalhe }}</small></th>
+        <td class="bf-num">{{ g.quantidade }}</td><td class="bf-num">{{ g.faturamento|rs }}</td><td class="bf-num">{{ g.ticket|rs }}</td><td class="bf-num">{{ g.peso_t|num:1 }}</td>
+        <td class="bf-num">{{ g.por_tonelada|rs }}</td>
+        {% with rt=g|por_tonelada_tabela:analise %}<td class="bf-num">{{ rt|rs }}</td><td class="bf-num {% if g.por_tonelada and rt %}{% if g.por_tonelada < rt %}neg{% else %}pos{% endif %}{% endif %}">{% if g.por_tonelada and rt %}{{ g.por_tonelada|razao:rt|pct_sinal }}{% else %}—{% endif %}</td>{% endwith %}
+        <td class="bf-num">{{ tab|rs }}</td>
+        <td class="bf-num {% if g.margem is not None and g.margem < 0 %}neg{% else %}pos{% endif %}">{{ g.margem|pct }}</td>
+        <td>{% include 'frete/_selo_piso.html' with g=g %}</td></tr>
+      {% endwith %}{% endfor %}</tbody>
+    </table>
+    {% elif filtros.visao == 'rota' %}
+    <table class="bf-tabela">
+      <thead><tr><th scope="col">Rota</th><th scope="col">CT-e</th><th scope="col">Faturamento</th><th scope="col">Ticket médio</th><th scope="col">Peso (t)</th><th scope="col">Km</th><th scope="col">Preço tabela médio</th><th scope="col">Resultado</th><th scope="col">Margem estimada</th><th scope="col">Piso ANTT</th></tr></thead>
+      <tbody>{% for g in grupos %}
+        <tr><th scope="row" class="bf-rota">{{ g.rotulo }}</th>
+        <td class="bf-num">{{ g.quantidade }}</td><td class="bf-num">{{ g.faturamento|rs }}</td><td class="bf-num">{{ g.ticket|rs }}</td><td class="bf-num">{{ g.peso_t|num:1 }}</td>
+        <td class="bf-num">{% if g.km %}{{ g.km|num }}{% if g.km_fonte == 'estimado' %} <em class="bf-estimado">≈</em>{% endif %}{% else %}<em class="bf-estimado">sem km</em>{% endif %}</td>
+        <td class="bf-num">{{ g.preco_tabela_medio|rs }}</td>
+        <td class="bf-num {% if g.resultado is not None and g.resultado < 0 %}neg{% endif %}">{{ g.resultado|rs }}</td>
+        <td class="bf-num {% if g.margem is not None and g.margem < 0 %}neg{% else %}pos{% endif %}">{{ g.margem|pct }}</td>
+        <td>{% include 'frete/_selo_piso.html' with g=g %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% elif filtros.visao == 'cliente' %}
+    <table class="bf-tabela">
+      <thead><tr><th scope="col">Cliente (tomador)</th><th scope="col">CT-e</th><th scope="col">Faturamento</th><th scope="col">% do total</th><th scope="col">Ticket médio</th><th scope="col">Peso (t)</th><th scope="col">Margem estimada</th><th scope="col">Piso ANTT</th></tr></thead>
+      <tbody>{% for g in grupos %}
+        <tr><th scope="row"><b>{{ g.rotulo }}</b><small>{{ g.detalhe|doc }}</small></th>
+        <td class="bf-num">{{ g.quantidade }}</td><td class="bf-num">{{ g.faturamento|rs }}</td>
+        <td class="bf-num">{{ g.faturamento|razao_total:analise.total.faturamento|pct }}</td>
+        <td class="bf-num">{{ g.ticket|rs }}</td><td class="bf-num">{{ g.peso_t|num:1 }}</td>
+        <td class="bf-num {% if g.margem is not None and g.margem < 0 %}neg{% else %}pos{% endif %}">{{ g.margem|pct }}</td>
+        <td>{% include 'frete/_selo_piso.html' with g=g %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% else %}
+    <table class="bf-tabela">
+      <thead><tr><th scope="col">Data</th><th scope="col">CT-e</th><th scope="col" class="bf-esq">Cliente</th><th scope="col" class="bf-esq">Rota</th><th scope="col">Valor</th><th scope="col">ICMS</th><th scope="col">Peso (kg)</th><th scope="col">Km</th><th scope="col">Custo estimado</th><th scope="col">Resultado</th><th scope="col">Margem</th><th scope="col">Piso ANTT</th></tr></thead>
+      <tbody>{% for c in lista_ctes %}
+        <tr><td>{{ c.cte.emissao|date:'d/m/Y' }}</td><td class="bf-num">{{ c.cte.numero }}{% if c.complemento %} <em class="bf-estimado">compl.</em>{% endif %}</td>
+        <td>{{ c.cliente|truncatechars:26 }}</td><td class="bf-rota">{{ c.cte.uf_ini }} → {{ c.cte.mun_fim }}/{{ c.cte.uf_fim }}</td>
+        <td class="bf-num">{{ c.valor|rs:2 }}</td><td class="bf-num">{{ c.icms|rs:2 }}</td><td class="bf-num">{{ c.peso_kg|num }}</td>
+        <td class="bf-num">{% if c.km %}{{ c.km|num }}{% if c.km_fonte == 'estimado' %} <em class="bf-estimado">≈</em>{% endif %}{% else %}—{% endif %}</td>
+        <td class="bf-num">{{ c.custo|rs }}</td>
+        <td class="bf-num {% if c.resultado is not None and c.resultado < 0 %}neg{% endif %}">{{ c.resultado|rs }}</td>
+        <td class="bf-num {% if c.margem is not None and c.margem < 0 %}neg{% else %}pos{% endif %}">{{ c.margem|pct }}</td>
+        <td>{% if c.comparado_ao_piso %}<span class="bf-selo {% if c.abaixo_do_piso %}bf-selo-abaixo_piso{% else %}bf-selo-precificado{% endif %}">{% if c.abaixo_do_piso %}abaixo · {{ c.piso|rs }}{% else %}acima{% endif %}</span>{% elif c.fracionado %}<span class="bf-cinza">fracionado</span>{% else %}—{% endif %}</td></tr>
+      {% endfor %}</tbody>
+    </table>
+    {% if analise.ctes|length > 500 %}<p class="bf-nota">Mostrando os 500 CT-e mais recentes. O CSV traz todos.</p>{% endif %}
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

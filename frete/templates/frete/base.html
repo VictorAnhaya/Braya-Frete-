@@ -1,0 +1,36 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block title %}BrayaFrete{% endblock %}</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'frete/marca.svg' %}">
+<link rel="stylesheet" href="{% static 'frete/app.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="bf-barra-topo">
+  <div class="bf-barra-dentro">
+    <a class="bf-logo" href="{% if user.is_authenticated %}{% url 'frete:inicio' %}?todas=1{% else %}{% url 'entrar' %}{% endif %}">
+      <img src="{% static 'frete/marca.svg' %}" alt="" width="32" height="32"><span>Braya<b>Frete</b></span>
+    </a>
+    {% if user.is_authenticated %}
+    <div class="bf-conta">
+      <span>{{ user.get_full_name|default:user.username }}</span>
+      <a href="{% url 'frete:inicio' %}?todas=1">Empresas</a>
+      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Usuários</a>{% endif %}
+      <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
+    </div>
+    {% endif %}
+  </div>
+</header>
+<main id="conteudo" class="bf-pagina" tabindex="-1">
+  {% for message in messages %}<div class="message {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="bf-rodape">BrayaFrete · tabela de frete por UF, consulta de regime e análise de CT-e</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

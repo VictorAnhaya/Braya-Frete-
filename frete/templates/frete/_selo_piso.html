@@ -1,0 +1,1 @@
+{% if not g.piso_comparados %}<span class="bf-cinza">—</span>{% elif g.piso_abaixo %}<span class="bf-selo bf-selo-abaixo_piso">{{ g.piso_abaixo }} de {{ g.piso_comparados }} abaixo</span>{% else %}<span class="bf-selo bf-selo-precificado">todos acima</span>{% endif %}

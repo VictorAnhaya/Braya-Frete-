@@ -1,0 +1,44 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<section class="bf-painel reveal" data-f="reforma-premissas">
+  <div class="bf-painel-cabeca"><div><h2>Reforma Tributária: o preço do frete com CBS e IBS</h2>
+    <p>Simula, ano a ano, como fica o preço de cada UF quando PIS/COFINS saem, o ICMS diminui e CBS e IBS passam a ser cobrados por fora do preço.</p></div></div>
+  <div class="bf-anos" role="group" aria-label="Ano da simulação">
+    {% for ano in anos %}<button type="button" class="bf-ano{% if ano == premissas.ano %} ativo{% endif %}" data-alvo="reforma" data-campo="ano" data-valor="{{ ano }}" aria-pressed="{% if ano == premissas.ano %}true{% else %}false{% endif %}">{{ ano }}</button>{% endfor %}
+  </div>
+  <div class="bf-reforma-campos">
+    <label class="bf-campo"><span>CBS: alíquota de referência (%)</span><input data-alvo="reforma" data-campo="cbs_referencia" value="{{ premissas.cbs_referencia|campo:1 }}" inputmode="decimal"></label>
+    <label class="bf-campo"><span>IBS: alíquota de referência (%)</span><input data-alvo="reforma" data-campo="ibs_referencia" value="{% if premissas.ibs_referencia is not None %}{{ premissas.ibs_referencia|campo:1 }}{% endif %}" placeholder="a informar" inputmode="decimal"></label>
+    <p class="bf-nota">CBS de referência: 11,3% é o cálculo do TCU para 2027 (28/10/2026), ainda pendente de resolução do Senado. O IBS de referência ainda não foi fixado: informe uma estimativa para simular de 2029 em diante.</p>
+  </div>
+  <div class="bf-kpis bf-kpis-compacto">
+    <article><span>CBS em {{ premissas.ano }}</span><strong>{{ premissas.cbs|pct_de:1 }}</strong>{% if premissas.teste %}<small>teste, compensada com PIS/COFINS</small>{% elif premissas.ano <= 2028 %}<small>referência − 0,1 p.p.</small>{% endif %}</article>
+    <article><span>IBS em {{ premissas.ano }}</span><strong>{% if premissas.ibs is None %}informe a referência{% else %}{{ premissas.ibs|pct_de:1 }}{% endif %}</strong>{% if premissas.ano >= 2029 and premissas.ano < 2033 and premissas.ibs is not None %}<small>{{ premissas.ano|add:'-2028' }}0% da referência</small>{% endif %}</article>
+    <article><span>ICMS (da alíquota atual)</span><strong>{{ premissas.fator_icms|pct:0 }}</strong></article>
+    <article><span>PIS/COFINS</span><strong>{{ premissas.pis_cofins }}</strong></article>
+  </div>
+</section>
+
+<section class="bf-painel bf-tabela-painel reveal">
+  <div class="bf-rolagem" data-f="reforma-tabela">
+    <table class="bf-tabela">
+      <thead><tr><th scope="col">UF</th><th scope="col">Preço atual</th><th scope="col">Valor do serviço</th><th scope="col">ICMS</th><th scope="col">CBS</th><th scope="col">IBS</th><th scope="col">Total cobrado</th><th scope="col">Vs. atual</th><th scope="col">Custo p/ tomador c/ crédito</th><th scope="col">Vs. atual</th></tr></thead>
+      <tbody>{% for l in linhas_reforma %}
+        <tr><th scope="row"><b>{{ l.uf }}</b><small>{{ nome_uf|item:l.uf }}</small></th>
+        <td class="bf-num">{{ l.preco_atual|rs }}</td>
+        {% if l.pendente %}<td colspan="8" class="bf-cinza">Informe a alíquota de referência do IBS para simular este ano.</td>
+        {% elif l.total is None %}<td colspan="8" class="bf-cinza">{% if l.preco_atual is None %}Sem preço na tabela (informe a distância).{% else %}Margem e tributos não deixam preço possível.{% endif %}</td>
+        {% else %}
+        <td class="bf-num">{{ l.valor_servico|rs }}</td><td class="bf-num">{{ l.icms|rs }}</td><td class="bf-num">{{ l.cbs|rs }}</td><td class="bf-num">{{ l.ibs|rs }}</td>
+        <td class="bf-num bf-preco">{{ l.total|rs }}</td>
+        <td class="bf-num {% if l.vs_atual > 0.0005 %}neg{% elif l.vs_atual < -0.0005 %}pos{% endif %}">{{ l.vs_atual|pct_sinal }}</td>
+        <td class="bf-num">{{ l.custo_tomador|rs }}</td>
+        <td class="bf-num {% if l.vs_tomador > 0.0005 %}neg{% elif l.vs_tomador < -0.0005 %}pos{% endif %}">{{ l.vs_tomador|pct_sinal }}</td>
+        {% endif %}</tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  <p class="bf-nota">Valor do serviço = custo ÷ (1 − ICMS do ano − margem{% if params.irpj_csll and params.regime != 'simples' %} − IRPJ/CSLL{% endif %}{% if params.por_indice %} − índice de custo fixo{% endif %}). CBS e IBS incidem sobre o valor do serviço sem o ICMS e são somados por fora. O tomador que aproveita o crédito de CBS/IBS tem como custo só o valor do serviço.{% if params.regime == 'simples' %} Para empresas do Simples, a simulação supõe a opção por recolher CBS e IBS pelo regime regular.{% endif %} Simulação com base na LC 214/2025; alíquotas ainda dependem de resolução do Senado.</p>
+</section>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<form method="get" data-consulta class="bf-cotacao">
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Consulta rápida: frete de uma UF para outra</h2><p>Escolha origem e destino: o preço da rota aparece na hora, com os parâmetros desta empresa.</p></div></div>
+  <div class="bf-od">
+    <label class="bf-campo"><span>Origem</span>
+      <select name="origem" data-od="origem">{% for sigla, nome in siglas %}<option value="{{ sigla }}" {% if sigla == origem %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>{% endfor %}</select></label>
+    <button type="button" class="bf-inverter" data-inverter title="Inverter origem e destino" aria-label="Inverter origem e destino"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13m-4-4 4 4-4 4M17 17H4m4-4-4 4 4 4"/></svg></button>
+    <label class="bf-campo"><span>Destino</span>
+      <select name="destino" data-od="destino">{% for sigla, nome in siglas %}<option value="{{ sigla }}" {% if sigla == destino %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="bf-cartoes" data-f="cotacao">
+    {% with c=cotacao r=cotacao.rota %}
+    {% if c.preco is not None %}
+    <article class="bf-cartao-preco"><span>Preço da viagem · {{ origem }} → {{ destino }}</span><strong>{{ c.preco|rs }}</strong><small>{{ c.tributos|pct }} de tributos · margem {{ r.margem|pct_de:0 }}</small></article>
+    <article><span>Por tonelada</span><strong>{{ c.por_tonelada|rs }}</strong><small>{{ params.capacidade_t|num:0 }} t de capacidade</small></article>
+    <article><span>Por km</span><strong>{{ c.por_km|rs:2 }}</strong></article>
+    <article><span>Distância{% if 'distancia' in r.estimados %} <em class="bf-estimado">estimada</em>{% endif %}</span><strong>{{ r.distancia|num }} km</strong><small>{{ c.km_cobrados|num }} km cobrados com volta vazia</small></article>
+    <article><span>Pedágio{% if 'pedagio' in r.estimados %} <em class="bf-estimado">estimado</em>{% endif %}</span><strong>{{ r.pedagio|rs }}</strong></article>
+    <article><span>ICMS</span><strong>{{ r.icms|pct_de:0 }}</strong><small>{% if origem == destino %}operação interna{% else %}interestadual{% endif %}</small></article>
+    <article><span>Custo da viagem</span><strong>{{ c.custo|rs }}</strong><small>{{ params.custo_total_km|rs:2 }}/km{% if params.por_indice %} + índice{% endif %}</small></article>
+    <article><span>Preço líquido</span><strong>{{ c.liquido|rs }}</strong><small>sem tributos e sem pedágio</small></article>
+    <article class="{% if c.abaixo_do_piso %}bf-alerta{% endif %}"><span>Piso ANTT</span><strong>{{ c.piso|rs }}</strong><small>preço líquido {{ c.vs_piso|pct_sinal }} {% if c.vs_piso < 0 %}abaixo{% else %}acima{% endif %}</small></article>
+    {% elif c.situacao == 'inviavel' %}
+    <p class="bf-vazio">Margem + tributos chegam a 100% do preço nesta rota. Reduza a margem nos parâmetros ou na tabela.</p>
+    {% else %}
+    <p class="bf-vazio">Sem estimativa de distância de {{ origem }} para {{ destino }} (trecho com balsa). Informe a distância desta rota na lista abaixo{% if origem == params.origem %} ou na tabela de frete{% endif %}.</p>
+    {% endif %}
+    {% endwith %}
+  </div>
+</section>
+
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca" data-f="lista-cab">
+    <div><h2>{% if modo == 'destino' %}Frete de todas as origens para {{ alvo }} · {{ nome_uf|item:alvo }}{% else %}Frete de {{ alvo }} · {{ nome_uf|item:alvo }} para todos os destinos{% endif %}</h2>
+    <p>Compare o mesmo destino saindo de cada estado (ou uma origem para todos os destinos). Km e pedágio em cinza são estimativas: digite o valor real para gravar a rota.</p></div>
+  </div>
+  <div class="bf-barra bf-barra-lista">
+    <div class="bf-chips" role="radiogroup" aria-label="Tipo de comparação">
+      <label class="bf-chip{% if modo == 'destino' %} ativo{% endif %}"><input type="radio" name="modo" value="destino" {% if modo == 'destino' %}checked{% endif %}>Todas as origens para um destino</label>
+      <label class="bf-chip{% if modo == 'origem' %} ativo{% endif %}"><input type="radio" name="modo" value="origem" {% if modo == 'origem' %}checked{% endif %}>Todos os destinos de uma origem</label>
+    </div>
+    <label class="bf-campo bf-campo-inline"><span data-f="rotulo-alvo">{% if modo == 'destino' %}Destino{% else %}Origem{% endif %}</span>
+      <select name="alvo">{% for sigla, nome in siglas %}<option value="{{ sigla }}" {% if sigla == alvo %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>{% endfor %}</select></label>
+    <label class="bf-campo bf-campo-inline"><span>Ordenar por</span>
+      <select name="ordem">{% for codigo, nome in ordens.items %}<option value="{{ codigo }}" {% if codigo == ordem %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+  </div>
+  <div class="bf-rolagem" data-f="lista">
+    <table class="bf-tabela bf-tabela-lista">
+      <thead><tr><th scope="col">{% if modo == 'destino' %}Origem{% else %}Destino{% endif %}</th><th scope="col">Km</th><th scope="col">Pedágio R$</th><th scope="col">ICMS</th><th scope="col">Custo</th><th scope="col">Preço viagem</th><th scope="col">R$/t</th><th scope="col">R$/km</th><th scope="col">Piso ANTT</th><th scope="col">Vs. piso</th></tr></thead>
+      <tbody>
+      {% for linha in lista %}{% with r=linha.rota %}
+      <tr data-f="lista-{{ r.origem }}-{{ r.destino }}" class="{% if r.origem == origem and r.destino == destino %}bf-linha-atual{% endif %}">
+        <th scope="row">{% if modo == 'destino' %}<b>{{ r.origem }}</b><small>{{ nome_uf|item:r.origem }}{% if r.origem == params.origem %} · origem da tabela{% endif %}</small>{% else %}<b>{{ r.destino }}</b><small>{{ nome_uf|item:r.destino }}</small>{% endif %}</th>
+        <td><input class="bf-in" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="distancia" value="{% if 'distancia' not in r.estimados %}{{ r.distancia|campo }}{% endif %}" placeholder="{% if r.distancia %}≈ {{ r.distancia|campo }}{% else %}informe{% endif %}" inputmode="decimal" aria-label="Km de {{ r.origem }} para {{ r.destino }}">{% if 'distancia' in r.estimados and r.distancia %}<em class="bf-estimado">estimado</em>{% endif %}</td>
+        <td><input class="bf-in" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="pedagio" value="{% if 'pedagio' not in r.estimados %}{{ r.pedagio|campo }}{% endif %}" placeholder="{% if r.distancia %}≈ {{ r.pedagio|campo }}{% endif %}" inputmode="decimal" aria-label="Pedágio de {{ r.origem }} para {{ r.destino }}">{% if 'pedagio' in r.estimados and r.distancia %}<em class="bf-estimado">estimado</em>{% endif %}</td>
+        <td class="bf-num">{{ r.icms|pct_de:0 }}</td>
+        <td class="bf-num">{{ linha.custo|rs }}</td>
+        <td class="bf-num bf-preco">{{ linha.preco|rs }}</td>
+        <td class="bf-num">{{ linha.por_tonelada|rs }}</td>
+        <td class="bf-num">{{ linha.por_km|rs:2 }}</td>
+        <td class="bf-num bf-antt">{{ linha.piso|rs }}</td>
+        <td class="bf-num bf-vs">{% if linha.vs_piso is not None %}<span class="{% if linha.vs_piso < 0 %}neg{% else %}pos{% endif %}">{{ linha.vs_piso|pct_sinal }}</span><i class="bf-barrinha{% if linha.vs_piso < 0 %} neg{% endif %}" style="--w:{{ linha.vs_piso|barra:teto_barra }}%" aria-hidden="true"></i>{% else %}—{% endif %}</td>
+      </tr>
+      {% endwith %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+</form>
+{% endblock %}

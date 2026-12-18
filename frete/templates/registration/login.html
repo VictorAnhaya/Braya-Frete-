@@ -1,0 +1,18 @@
+{% extends 'frete/base.html' %}
+{% load static %}
+{% block title %}Entrar · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar">
+  <img src="{% static 'frete/marca.svg' %}" alt="" width="44" height="44">
+  <h1>Entrar no BrayaFrete</h1>
+  <p>Use o usuário e a senha que você recebeu.</p>
+  <form method="post">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<ul class="errorlist">{% for erro in form.non_field_errors %}<li>{{ erro }}</li>{% endfor %}</ul>{% endif %}
+    <label>Usuário<input type="text" name="username" autocomplete="username" required autofocus value="{{ form.username.value|default:'' }}"></label>
+    <label>Senha<input type="password" name="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Entrar</button>
+  </form>
+</section>
+{% endblock %}

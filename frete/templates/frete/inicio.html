@@ -1,0 +1,41 @@
+{% extends 'frete/base.html' %}
+{% load frete_ui %}
+{% block title %}Empresas · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-topo bf-topo-inicio" aria-label="BrayaFrete">
+  <div class="bf-topo-linha">
+    <div class="bf-titulo">
+      <span class="bf-eyebrow">Precificação de frete</span>
+      <h1>Suas transportadoras</h1>
+      <p>Custo real, tributos do regime, margem e piso mínimo da ANTT para qualquer rota entre estados. Cada transportadora tem a sua tabela, os seus CT-e e a sua DRE.</p>
+    </div>
+  </div>
+</section>
+<div class="bf-inicio-grade">
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Escolha a transportadora</h2><p>Parâmetros, rotas, CT-e e DRE ficam salvos por empresa.</p></div></div>
+  {% if empresas %}
+  <div class="bf-empresas">
+    {% for e in empresas %}
+    <a class="bf-empresa" href="{% url 'frete:aba' e.pk 'tabela' %}">
+      <span class="bf-empresa-sigla" aria-hidden="true">{{ e.nome|slice:':1'|upper }}</span>
+      <span class="bf-empresa-texto"><strong>{{ e.nome }}</strong><small>{% if e.cnpj %}{{ e.cnpj|doc }} · {% endif %}{% if e.pk in configuradas %}tabela configurada{% else %}parâmetros padrão{% endif %}</small></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="bf-vazio">Nenhuma transportadora ainda. Cadastre a primeira ao lado.</p>
+  {% endif %}
+</section>
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Nova transportadora</h2><p>Só o nome é obrigatório. Com o CNPJ, a importação aceita os CT-e emitidos por ele e pelas filiais.</p></div></div>
+  <form method="post" class="bf-nova-empresa">
+    {% csrf_token %}
+    <label class="bf-campo"><span>Nome</span><input name="nome" maxlength="120" required></label>
+    <label class="bf-campo"><span>CNPJ</span><input name="cnpj" placeholder="00.000.000/0000-00" inputmode="text" autocomplete="off"></label>
+    <button type="submit">Cadastrar</button>
+  </form>
+</section>
+</div>
+{% endblock %}

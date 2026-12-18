@@ -1,0 +1,75 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Importar CT-e</h2>
+    <p>Selecione os XML dos CT-e emitidos (ou um .zip com eles). A leitura pega origem e destino, tomador, valor da prestação, ICMS, pedágio, peso e valor da carga. CT-e repetidos são ignorados pela chave de acesso e XML de cancelamento retira o CT-e da base. Só entram CT-e emitidos pelo CNPJ desta empresa (ou de filial cadastrada).</p></div></div>
+  <form method="post" enctype="multipart/form-data" action="{% url 'frete:importar_cte' empresa.pk %}" data-processando="Lendo os CT-e…">
+    {% csrf_token %}
+    <label class="bf-soltar" data-soltar>
+      <input type="file" name="arquivos" accept=".xml,.zip" multiple required>
+      <span class="bf-soltar-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+      <strong data-soltar-texto>Clique para escolher os XML ou arraste aqui</strong>
+      <small>.xml ou .zip, vários de uma vez · até {{ limite_mb }} MB por envio</small>
+    </label>
+    <div class="bf-acoes"><button class="btn-primary" type="submit">Importar CT-e</button></div>
+  </form>
+  <div class="bf-kpis bf-kpis-compacto">
+    <article><span>CT-e na base</span><strong>{{ resumo.quantidade|num }}</strong>{% if resumo.cancelados %}<small>{{ resumo.cancelados }} cancelado{{ resumo.cancelados|pluralize }} fora da conta</small>{% endif %}</article>
+    <article><span>Período</span><strong>{% if resumo.inicio %}{{ resumo.inicio|date:'d/m/Y' }} a {{ resumo.fim|date:'d/m/Y' }}{% else %}—{% endif %}</strong></article>
+    <article><span>Faturamento</span><strong>{{ resumo.faturamento|rs }}</strong></article>
+    <article><span>Emitente{{ resumo.emitentes|length|pluralize }}</span><strong class="bf-kpi-texto">{{ resumo.emitentes|join:', '|default:'—' }}</strong></article>
+  </div>
+  {% if resumo.quantidade or resumo.cancelados %}
+  <form method="post" action="{% url 'frete:limpar_cte' empresa.pk %}" class="bf-limpar" data-confirmar="Retirar todos os CT-e desta empresa da base? O De-Para de clientes e de rotas continua salvo.">
+    {% csrf_token %}<button type="submit" class="light bf-botao">Limpar todos os CT-e</button>
+  </form>
+  {% endif %}
+</section>
+
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>De-Para de clientes</h2>
+    <p>Um nome curto para cada tomador e o tipo de carga e eixos usados no piso da ANTT dos CT-e dele. Em branco, valem os parâmetros gerais ({{ tipos_antt|item:params.antt_tipo }}, {{ params.antt_eixos }} eixos).</p></div></div>
+  {% if tomadores %}
+  <div class="bf-rolagem bf-rolagem-alta">
+    <table class="bf-tabela bf-tabela-depara">
+      <thead><tr><th scope="col">Tomador</th><th scope="col" class="bf-esq">Nome de exibição</th><th scope="col" class="bf-esq">Tipo de carga (ANTT)</th><th scope="col" class="bf-esq">Eixos</th><th scope="col">CT-e</th><th scope="col">Faturamento</th></tr></thead>
+      <tbody>
+      {% for t in tomadores %}
+      <tr>
+        <th scope="row"><b>{{ t.nome }}</b><small>{{ t.documento|doc }}</small></th>
+        <td><input class="bf-in bf-in-texto" data-alvo="cliente" data-documento="{{ t.documento }}" data-campo="nome_curto" value="{{ t.de_para.nome_curto }}" placeholder="{{ t.nome|truncatechars:28 }}" maxlength="60" aria-label="Nome de exibição de {{ t.nome }}"></td>
+        <td><select class="bf-in-select" data-alvo="cliente" data-documento="{{ t.documento }}" data-campo="tipo_carga" aria-label="Tipo de carga de {{ t.nome }}"><option value="">Padrão (parâmetros)</option>{% for codigo, nome in tipos_antt.items %}<option value="{{ codigo }}" {% if codigo == t.de_para.tipo_carga %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></td>
+        <td><select class="bf-in-select" data-alvo="cliente" data-documento="{{ t.documento }}" data-campo="eixos" aria-label="Eixos de {{ t.nome }}"><option value="">Padrão</option>{% for e in eixos %}<option value="{{ e }}" {% if e == t.de_para.eixos %}selected{% endif %}>{{ e }} eixos</option>{% endfor %}</select></td>
+        <td class="bf-num">{{ t.quantidade|num }}</td>
+        <td class="bf-num">{{ t.faturamento|rs }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="bf-vazio">Importe os CT-e para ver os tomadores aqui.</p>{% endif %}
+</section>
+
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>De-Para de rotas</h2>
+    <p>O CT-e não traz a distância. Informe os km de cada rota (município de início → município de fim). Em branco, a análise usa a distância da UF na tabela de frete (<b>UF:</b>) ou a estimativa entre capitais (<b>≈</b>).</p></div></div>
+  {% if rotas_cte %}
+  <div class="bf-rolagem bf-rolagem-alta">
+    <table class="bf-tabela bf-tabela-depara">
+      <thead><tr><th scope="col">Origem</th><th scope="col" class="bf-esq">Destino</th><th scope="col">CT-e</th><th scope="col">Faturamento</th><th scope="col">Km da rota</th></tr></thead>
+      <tbody>
+      {% for rota in rotas_cte %}
+      <tr>
+        <td>{{ rota.origem }}</td><td>{{ rota.destino }}</td>
+        <td class="bf-num">{{ rota.quantidade|num }}</td>
+        <td class="bf-num">{{ rota.faturamento|rs }}</td>
+        <td><input class="bf-in" data-alvo="rota_cte" data-chave="{{ rota.chave }}" data-campo="km" value="{{ rota.km|default_if_none:'' }}" placeholder="{{ rota.sugestao }}" inputmode="numeric" aria-label="Km de {{ rota.origem }} a {{ rota.destino }}"></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}<p class="bf-vazio">As rotas dos CT-e importados aparecem aqui.</p>{% endif %}
+</section>
+{% endblock %}

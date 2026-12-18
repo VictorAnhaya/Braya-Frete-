@@ -1,0 +1,37 @@
+{% extends 'frete/base.html' %}
+{% load static frete_ui %}
+{% block title %}{{ titulo_aba }} · {{ empresa.nome }} · BrayaFrete{% endblock %}
+
+{% block content %}
+<section class="bf-topo" data-bf data-salvar="{% url 'frete:salvar' empresa.pk %}" aria-label="Tabela de Frete">
+  {% csrf_token %}
+  <div class="bf-topo-linha">
+    <div class="bf-titulo">
+      <span class="bf-eyebrow">Precificação de frete</span>
+      <h1>Tabela de Frete por UF</h1>
+      <p>Custo real, tributos do regime, margem e piso mínimo da ANTT para qualquer rota entre estados.</p>
+    </div>
+    <div class="bf-controles">
+      <label class="bf-seletor bf-seletor-empresa"><span>Empresa</span>
+        <select data-trocar-empresa aria-label="Trocar de empresa">{% for e in empresas %}<option value="{% url 'frete:aba' e.pk aba %}" {% if e.pk == empresa.pk %}selected{% endif %}>{{ e.nome }}</option>{% endfor %}</select>
+      </label>
+      <label class="bf-seletor bf-origem"><span>Origem</span>
+        <select data-alvo="parametro" data-campo="origem" aria-label="UF de origem da tabela">{% for sigla, nome in siglas %}<option value="{{ sigla }}" {% if sigla == params.origem %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>{% endfor %}</select>
+      </label>
+      <span class="bf-status" data-status role="status" aria-live="polite"><i aria-hidden="true"></i><span data-status-texto>{% if config.atualizado_por %}Salvo por {{ config.atualizado_por.get_full_name|default:config.atualizado_por.username }} · {{ config.atualizado_em|date:"d/m \à\s H:i" }}{% else %}Salvo para toda a equipe{% endif %}</span></span>
+    </div>
+  </div>
+  <nav class="bf-abas" aria-label="Telas da Tabela de Frete">
+    <div class="bf-abas-config">
+      <span class="bf-abas-rotulo">Configurações</span>
+      {% for codigo, nome in configuracoes %}<a class="bf-pilula{% if aba == codigo %} ativa{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if codigo == 'parametros' %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>{% endif %}{{ nome }}</a>{% endfor %}
+    </div>
+    <div class="bf-abas-principais">
+      {% for codigo, nome, selo in abas %}{% if forloop.counter0 == primeiro_modulo %}<span class="bf-divisor" aria-hidden="true"></span>{% endif %}<a class="bf-aba{% if aba == codigo %} ativa{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if selo %}<i>{{ selo }}</i>{% endif %}{{ nome }}</a>{% endfor %}
+    </div>
+  </nav>
+</section>
+<div class="bf-erro" data-erro role="alert" hidden></div>
+{% block aba %}{% endblock %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'frete/app.js' %}" defer></script>{% endblock %}

@@ -1,0 +1,103 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Anexar DRE</h2>
+    <p>Anexe a DRE contábil ou gerencial em Excel, CSV ou PDF, ou cole o texto. Cada linha é classificada como receita, dedução, custo variável, custo fixo ou outro. Revise a classificação e aplique o custo por km (ou o índice de custo fixo) na tabela de frete.</p></div></div>
+  <form method="post" enctype="multipart/form-data" action="{% url 'frete:dre_anexar' empresa.pk %}" data-processando="Lendo a DRE…">
+    {% csrf_token %}
+    <label class="bf-soltar" data-soltar>
+      <input type="file" name="arquivo" accept=".xlsx,.xls,.csv,.pdf">
+      <span class="bf-soltar-icone" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 15V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span>
+      <strong data-soltar-texto>Clique para escolher o arquivo ou arraste aqui</strong>
+      <small>.xlsx, .xls, .csv ou .pdf{% if dre %} · arquivo atual: {{ dre.arquivo_nome }}{% endif %}</small>
+    </label>
+    <details class="bf-colar"><summary>Ou colar o texto da DRE</summary>
+      <textarea name="texto" rows="6" placeholder="RECEITA BRUTA  4.858.200,58&#10;(-) ICMS  -233.846,60&#10;Combustíveis  -1.650.000,00"></textarea>
+    </details>
+    <div class="bf-acoes"><button class="btn-primary" type="submit">Ler a DRE</button></div>
+  </form>
+  {% if dre %}
+  <div class="bf-dre-config">
+    <label class="bf-campo"><span>Meses do período</span><input data-alvo="dre" data-campo="meses" value="{{ dre.meses }}" inputmode="numeric"></label>
+    <label class="bf-campo"><span>Km rodados no período</span><input data-alvo="dre" data-campo="km" value="{{ dre.km|default_if_none:'' }}" placeholder="soma da frota" inputmode="numeric"></label>
+    <label class="bf-campo"><span>Coluna de valores</span>
+      <select data-alvo="dre" data-campo="coluna"><option value="ultima" {% if dre.coluna == 'ultima' %}selected{% endif %}>Última com valor</option>{% for indice, nome in colunas %}<option value="{{ indice }}" {% if dre.coluna == indice|stringformat:'s' %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
+    <form method="post" action="{% url 'frete:dre_acao' empresa.pk 'classificar' %}">{% csrf_token %}<button class="bf-botao-forte" type="submit">Classificação automática</button></form>
+    <form method="post" action="{% url 'frete:dre_acao' empresa.pk 'limpar' %}" data-confirmar="Retirar a DRE desta empresa? Os parâmetros da tabela continuam como estão.">{% csrf_token %}<button class="light bf-botao" type="submit">Limpar DRE</button></form>
+  </div>
+  {% endif %}
+</section>
+
+{% if dre %}
+<div class="bf-dre-grade">
+  <section class="bf-painel bf-dre-resultado reveal" data-f="dre-resultado">
+    <h2>Resultado</h2>
+    <dl class="bf-lista-valores">
+      <div><dt>Receita bruta</dt><dd>{{ resultado.receita|rs }}</dd></div>
+      <div><dt>Deduções sobre receita</dt><dd>{{ resultado.deducoes|rs }}</dd></div>
+      <div><dt>Custos variáveis</dt><dd>{{ resultado.variaveis|rs }}</dd></div>
+      <div><dt>Custos e despesas fixas</dt><dd>{{ resultado.fixos|rs }}</dd></div>
+      {% if resultado.ja_na_tabela %}<div class="bf-cinza"><dt>Já na tabela (pedágio, seguro de carga)</dt><dd>{{ resultado.ja_na_tabela|rs }}</dd></div>{% endif %}
+      <div class="bf-separa"><dt>Custo variável / receita</dt><dd>{{ resultado.variavel_sobre_receita|pct }}</dd></div>
+      <div><dt>Custo fixo mensal</dt><dd>{{ resultado.custo_fixo_mensal|rs }}</dd></div>
+      <div><dt>Índice de custo fixo (÷ receita)</dt><dd>{{ resultado.indice_custo_fixo|pct }}</dd></div>
+      {% if resultado.km %}
+      <div><dt>Custo variável por km</dt><dd>{{ resultado.variavel_km|rs:2 }}</dd></div>
+      <div><dt>Custo fixo por km</dt><dd>{{ resultado.fixo_km|rs:2 }}</dd></div>
+      <div class="bf-total"><dt>Custo total por km</dt><dd>{{ resultado.total_km|rs:2 }}</dd></div>
+      {% endif %}
+    </dl>
+    {% if resultado.km %}
+    <label class="bf-check"><input type="checkbox" data-alvo="dre" data-campo="usar_variavel" {% if dre.usar_variavel %}checked{% endif %}><span>Usar também o custo variável/km da DRE (substitui o informado nos parâmetros: {{ params.custo_variavel_km|rs:2 }})</span></label>
+    {% endif %}
+    <form method="post" action="{% url 'frete:dre_acao' empresa.pk 'aplicar' %}">{% csrf_token %}
+      <button class="btn-primary bf-largo" type="submit" {% if not resultado.tem_receita %}disabled{% endif %}>Aplicar na tabela de frete</button></form>
+    <p class="bf-nota">{% if resultado.km %}Com os km informados, as despesas fixas viram R$/km e somam ao custo variável na tabela.{% else %}Sem a quilometragem, a tabela usa o índice de custo fixo como percentual do preço.{% endif %} Linhas marcadas "Já na tabela" (pedágio, seguro de carga) não entram, para não contar duas vezes. Hoje a tabela usa {% if params.por_indice %}índice de {{ params.indice_custo_fixo|pct_de }}{% else %}custo fixo de {{ params.custo_fixo_mensal|rs }}/mês em {{ params.km_mes|num }} km{% endif %} e custo variável de {{ params.custo_variavel_km|rs:2 }}/km.</p>
+  </section>
+
+  <section class="bf-painel bf-dre-linhas reveal">
+    <div class="bf-legenda"><span class="c-receita">Receita</span><span class="c-variavel">Variável</span><span class="c-fixo">Fixo</span><span class="c-deducao">Dedução</span><span class="c-cinza">Linhas cinza não entram no cálculo</span></div>
+    <div class="bf-rolagem bf-rolagem-alta">
+      <table class="bf-tabela bf-tabela-dre">
+        <thead><tr><th scope="col">Conta</th><th scope="col">Valor</th><th scope="col">Classificação</th></tr></thead>
+        <tbody>{% for linha in linhas_dre %}
+          <tr class="classe-{{ linha.classe }}" data-f="dre-linha-{{ linha.indice }}">
+            <th scope="row">{{ linha.conta }}</th>
+            <td class="bf-num">{{ linha.valor|rs:2 }}</td>
+            <td><select class="bf-in-select" data-alvo="dre" data-campo="classe" data-indice="{{ linha.indice }}" aria-label="Classificação de {{ linha.conta }}">{% for codigo, nome in classes.items %}<option value="{{ codigo }}" {% if codigo == linha.classe %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></td>
+          </tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<section class="bf-painel reveal" data-f="dre-equilibrio">
+  <div class="bf-painel-cabeca"><div><h2>Ponto de equilíbrio</h2><p>Quanto a transportadora precisa faturar, ou quantas viagens precisa fazer por mês, para cobrir o custo fixo.</p></div></div>
+  {% if resultado.tem_receita %}
+  <div class="bf-equilibrio">
+    <div>
+      <span class="bf-subtitulo">Pela DRE anexada</span>
+      <dl class="bf-lista-valores">
+        <div><dt>Receita bruta mensal</dt><dd>{{ resultado.receita_mensal|rs }}</dd></div>
+        <div><dt>Margem de contribuição (% da receita)</dt><dd>{{ resultado.margem_contribuicao|pct }}</dd></div>
+        <div><dt>Custo fixo mensal</dt><dd>{{ resultado.custo_fixo_mensal|rs }}</dd></div>
+        <div class="bf-total"><dt>Faturamento de equilíbrio por mês</dt><dd>{{ resultado.equilibrio_mensal|rs }}</dd></div>
+        <div class="{% if resultado.margem_seguranca is not None and resultado.margem_seguranca < 0 %}neg{% else %}pos{% endif %}"><dt>Margem de segurança</dt><dd>{{ resultado.margem_seguranca|pct_sinal }}</dd></div>
+      </dl>
+      <p class="bf-nota">Margem de contribuição = (receita − deduções − custos variáveis) ÷ receita. Faturamento de equilíbrio = custo fixo mensal ÷ margem de contribuição. Margem de segurança = quanto a receita atual está acima do equilíbrio.</p>
+    </div>
+    <div>
+      <span class="bf-subtitulo">Pela tabela de frete: viagens por mês para cobrir o custo fixo, se a frota rodasse só aquela rota</span>
+      <div class="bf-rolagem bf-rolagem-media">
+        <table class="bf-tabela bf-tabela-compacta">
+          <thead><tr><th scope="col">UF</th><th scope="col">Preço viagem</th><th scope="col">Margem de contribuição</th><th scope="col">Viagens/mês</th></tr></thead>
+          <tbody>{% for v in viagens %}<tr><th scope="row">{{ v.uf }}</th><td class="bf-num">{{ v.preco|rs }}</td><td class="bf-num">{{ v.margem_contribuicao|rs }}</td><td class="bf-num"><b>{{ v.viagens_mes|num:1 }}</b></td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% else %}<p class="bf-vazio">Classifique ao menos uma linha como receita bruta.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

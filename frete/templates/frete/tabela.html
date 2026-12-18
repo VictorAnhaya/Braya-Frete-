@@ -1,0 +1,87 @@
+{% extends 'frete/base_frete.html' %}
+{% load frete_ui %}
+{% block aba %}
+<div class="bf-kpis reveal" data-f="kpis">
+  <article><span>UFs com preço</span><strong>{{ indicadores.com_preco }} / {{ indicadores.total }}</strong><small>saindo de {{ params.origem }}</small></article>
+  <article><span>Preço médio por viagem</span><strong>{{ indicadores.preco_medio|rs }}</strong><small>margem padrão {{ params.margem|pct_de:0 }}</small></article>
+  <article><span>Menor / maior</span><strong class="bf-kpi-duplo">{% if indicadores.menor %}<b>{{ indicadores.menor.rota.destino }}</b> {{ indicadores.menor.preco|rs }}<i>·</i><b>{{ indicadores.maior.rota.destino }}</b> {{ indicadores.maior.preco|rs }}{% else %}—{% endif %}</strong></article>
+  <article><span>R$ por km faturado (médio)</span><strong>{{ indicadores.por_km_medio|rs:2 }}</strong><small>custo {{ params.custo_total_km|rs:2 }}/km{% if params.por_indice %} + índice{% endif %}</small></article>
+  <article class="{% if indicadores.abaixo_piso %}bf-alerta{% else %}bf-ok{% endif %}"><span>Abaixo do piso ANTT</span><strong>{{ indicadores.abaixo_piso }} de {{ indicadores.com_piso }} UFs</strong><small>tabela {{ params.antt_tabela }} · {{ params.antt_eixos }} eixos</small></article>
+</div>
+
+<section class="bf-painel bf-simulador reveal">
+  <div class="bf-painel-cabeca">
+    <div><h2>Simular um preço</h2><p>Digite o preço que pretende cobrar e veja a margem, a comparação com a tabela e com o piso da ANTT.</p></div>
+  </div>
+  <form class="bf-sim-form" method="get" data-consulta>
+    <label class="bf-campo"><span>UF de destino</span>
+      <select name="uf">{% for regiao, linhas in grupos %}<optgroup label="{{ regiao }}">{% for linha in linhas %}<option value="{{ linha.rota.destino }}" {% if linha.rota.destino == uf_simulada %}selected{% endif %}>{{ linha.rota.destino }} · {{ nome_uf|item:linha.rota.destino }}</option>{% endfor %}</optgroup>{% endfor %}</select></label>
+    <label class="bf-campo bf-campo-preco"><span>Preço proposto (R$)</span>
+      <input name="preco" value="{% if preco_proposto %}{{ preco_proposto|campo }}{% endif %}" placeholder="valor da viagem" inputmode="decimal" autocomplete="off" data-consulta-campo></label>
+    <div class="bf-leitura" data-f="sim-distancia"><span>Distância</span><strong>{% if linha_simulada.rota.distancia %}{{ linha_simulada.rota.distancia|num }} km{% if 'distancia' in linha_simulada.rota.estimados %} <em class="bf-estimado">estimada</em>{% endif %}{% else %}informe na tabela{% endif %}</strong></div>
+  </form>
+  <div class="bf-sim-resultado" data-f="simulacao">
+    {% if simulacao and simulacao.custo is not None %}
+    <article><span>Custo da viagem</span><strong>{{ simulacao.custo|rs }}</strong></article>
+    <article><span>Tributos</span><strong>{{ simulacao.tributos|rs }}</strong><small>{{ linha_simulada.tributos|pct }} do preço</small></article>
+    <article class="bf-sim-principal{% if simulacao.resultado < 0 %} negativo{% elif sim_abaixo_da_margem %} atencao{% endif %}"><span>Resultado</span><strong>{{ simulacao.resultado|rs }} · {{ simulacao.margem_resultado|pct }}</strong><small>{% if simulacao.resultado < 0 %}prejuízo nesta viagem{% elif sim_abaixo_da_margem %}abaixo da margem desejada{% else %}sobra depois de custo e tributos{% endif %}</small></article>
+    <article><span>Margem desejada</span><strong>{{ linha_simulada.rota.margem|pct_de:0 }}</strong></article>
+    <article><span>Preço da tabela</span><strong>{{ linha_simulada.preco|rs }}</strong><small class="{% if simulacao.diferenca_tabela < 0 %}neg{% else %}pos{% endif %}">{{ simulacao.diferenca_tabela|pct_sinal }}</small></article>
+    <article class="{% if simulacao.vs_piso is not None and simulacao.vs_piso < 0 %}bf-alerta{% endif %}"><span>Piso ANTT</span><strong>{{ linha_simulada.piso|rs }}</strong><small class="{% if simulacao.vs_piso < 0 %}neg{% else %}pos{% endif %}">{% if simulacao.vs_piso is not None %}{{ simulacao.vs_piso|pct_sinal }} {% if simulacao.vs_piso < 0 %}abaixo{% else %}acima{% endif %}{% endif %}</small></article>
+    {% elif simulacao %}
+    <p class="bf-vazio">Informe a distância de {{ uf_simulada }} na tabela para simular.</p>
+    {% else %}
+    <p class="bf-vazio">Informe um preço para ver o resultado.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="bf-painel bf-tabela-painel reveal">
+  <div class="bf-barra">
+    <div class="bf-chips" role="group" aria-label="Filtrar por região">
+      <button type="button" class="bf-chip ativo" data-regiao-filtro="">Todas</button>
+      {% for regiao in regioes %}<button type="button" class="bf-chip" data-regiao-filtro="{{ regiao }}">{{ regiao }}</button>{% endfor %}
+    </div>
+    <a class="button light bf-botao" href="{% url 'frete:tabela_csv' empresa.pk %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19h14"/></svg>Exportar CSV</a>
+  </div>
+  <div class="bf-rolagem">
+    <table class="bf-tabela">
+      <thead>
+        <tr class="bf-grupos-cab"><th></th><th colspan="6" class="bf-cab-rota">Dados da rota (editáveis)</th><th colspan="6" class="bf-cab-resultado">Resultado</th><th colspan="4" class="bf-cab-antt">Comparativo ANTT</th></tr>
+        <tr>
+          <th scope="col">UF</th><th scope="col">Distância km</th><th scope="col">Pedágio R$</th><th scope="col">Adicionais R$</th><th scope="col">ICMS %</th><th scope="col">Margem %</th><th scope="col">Prazo dias</th>
+          <th scope="col">Km cobrados</th><th scope="col">Custo</th><th scope="col">Tributos</th><th scope="col">Preço viagem</th><th scope="col">R$/ton</th><th scope="col">R$/km</th>
+          <th scope="col">Piso ANTT</th><th scope="col">Preço líquido</th><th scope="col">Vs. piso</th><th scope="col">Situação</th>
+        </tr>
+      </thead>
+      {% for regiao, linhas in grupos %}
+      <tbody data-regiao="{{ regiao }}">
+        <tr class="bf-regiao"><th colspan="17" scope="rowgroup">{{ regiao }}</th></tr>
+        {% for linha in linhas %}{% with r=linha.rota %}
+        <tr data-f="linha-{{ r.destino }}" class="{% if linha.abaixo_do_piso %}bf-linha-alerta{% endif %}">
+          <th scope="row"><b>{{ r.destino }}</b><small>{{ nome_uf|item:r.destino }}</small></th>
+          <td><input class="bf-in" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="distancia" value="{% if 'distancia' not in r.estimados %}{{ r.distancia|campo }}{% endif %}" placeholder="{% if r.distancia %}≈ {{ r.distancia|campo }}{% else %}informe{% endif %}" inputmode="decimal" aria-label="Distância até {{ r.destino }} em km"></td>
+          <td><input class="bf-in" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="pedagio" value="{% if 'pedagio' not in r.estimados %}{{ r.pedagio|campo }}{% endif %}" placeholder="{% if r.distancia %}≈ {{ r.pedagio|campo }}{% endif %}" inputmode="decimal" aria-label="Pedágio até {{ r.destino }}"></td>
+          <td><input class="bf-in bf-in-medio" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="adicionais" value="{% if r.adicionais %}{{ r.adicionais|campo }}{% endif %}" placeholder="0" inputmode="decimal" aria-label="Custos adicionais até {{ r.destino }}"></td>
+          <td><input class="bf-in bf-in-curto" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="icms" value="{% if 'icms' not in r.estimados %}{{ r.icms|campo }}{% endif %}" placeholder="{{ r.icms|campo }}" inputmode="decimal" aria-label="ICMS até {{ r.destino }}"></td>
+          <td><input class="bf-in bf-in-curto" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="margem" value="{% if 'margem' not in r.estimados %}{{ r.margem|campo }}{% endif %}" placeholder="{{ r.margem|campo }}" inputmode="decimal" aria-label="Margem para {{ r.destino }}"></td>
+          <td><input class="bf-in bf-in-curto" data-alvo="rota" data-origem="{{ r.origem }}" data-destino="{{ r.destino }}" data-campo="prazo" value="{% if r.prazo %}{{ r.prazo }}{% endif %}" inputmode="numeric" aria-label="Prazo de entrega para {{ r.destino }} em dias"></td>
+          <td class="bf-num" data-f="{{ r.destino }}-km">{{ linha.km_cobrados|num }}</td>
+          <td class="bf-num" data-f="{{ r.destino }}-custo">{{ linha.custo|rs }}</td>
+          <td class="bf-num" data-f="{{ r.destino }}-trib">{{ linha.tributos|pct }}</td>
+          <td class="bf-num bf-preco" data-f="{{ r.destino }}-preco">{{ linha.preco|rs }}</td>
+          <td class="bf-num" data-f="{{ r.destino }}-ton">{{ linha.por_tonelada|rs }}</td>
+          <td class="bf-num" data-f="{{ r.destino }}-rkm">{{ linha.por_km|rs:2 }}</td>
+          <td class="bf-num bf-antt" data-f="{{ r.destino }}-piso">{{ linha.piso|rs }}</td>
+          <td class="bf-num" data-f="{{ r.destino }}-liq">{{ linha.liquido|rs }}</td>
+          <td class="bf-num {% if linha.vs_piso is not None and linha.vs_piso < 0 %}neg{% else %}pos{% endif %}" data-f="{{ r.destino }}-vs">{{ linha.vs_piso|pct_sinal }}</td>
+          <td data-f="{{ r.destino }}-sit"><span class="bf-selo bf-selo-{{ linha.situacao }}">{{ situacoes|item:linha.situacao }}</span></td>
+        </tr>
+        {% endwith %}{% endfor %}
+      </tbody>
+      {% endfor %}
+    </table>
+  </div>
+  <p class="bf-nota">Os valores em cinza (≈) são estimativas: distância entre capitais × 1,25 e pedágio de {{ params.pedagio_km|rs:2 }}/km. Digite a distância e o pedágio reais da sua rota para trocar a estimativa; apague o campo para voltar a ela. Preço líquido = preço sem tributos e sem pedágio, comparado ao piso.</p>
+</section>
+{% endblock %}
