@@ -1,0 +1,11 @@
+{% extends 'frete/base.html' %}
+{% block title %}Acesso indisponível · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar bf-aviso">
+  <span class="bf-aviso-icone" aria-hidden="true">!</span>
+  <h1>Acesso indisponível</h1>
+  <p>{{ motivo }}</p>
+  <p>Para liberar, fale com o atendimento do BrayaFrete.{% if conta %} Conta: <strong>{{ conta.nome }}</strong>.{% endif %}</p>
+  <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit" class="light">Sair</button></form>
+</section>
+{% endblock %}

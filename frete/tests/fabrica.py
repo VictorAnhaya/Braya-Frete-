@@ -52,3 +52,18 @@ def cancelamento_xml(numero: int, cnpj_emitente: str = "11222333000181", homolog
         f"<infEvento><chCTe>{chave_cte}</chCTe><tpEvento>110111</tpEvento></infEvento></eventoCTe>"
         f"<retEventoCTe versao=\"4.00\"><infEvento><cStat>{status}</cStat><chCTe>{chave_cte}</chCTe></infEvento></retEventoCTe></procEventoCTe>"
     ).encode()
+
+
+def cliente(nome: str = "Cliente Teste", *, plano: str = "completo", situacao: str = "ativa", dias: int = 30,
+            usuario: str | None = "operador", senha: str = "SenhaMuitoForte987!", papel: str = "dono"):
+    """Conta de cliente com um usuário dono (sem troca de senha pendente). Devolve (conta, usuario)."""
+    from django.contrib.auth import get_user_model
+
+    from contas.models import Conta, Perfil, hoje_mais
+
+    conta = Conta.objects.create(nome=nome, plano=plano, situacao=situacao, valido_ate=hoje_mais(dias))
+    pessoa = None
+    if usuario:
+        pessoa = get_user_model().objects.create_user(usuario, password=senha)
+        Perfil.objects.create(usuario=pessoa, conta=conta, papel=papel)
+    return conta, pessoa

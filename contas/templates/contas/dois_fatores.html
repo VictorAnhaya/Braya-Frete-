@@ -1,0 +1,30 @@
+{% extends 'frete/base.html' %}
+{% block title %}Verificação em duas etapas · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar bf-entrar-largo">
+  <h1>Verificação em duas etapas</h1>
+  {% if perfil.totp_ativo and not sessao_ok %}
+    <p>Confirme o código do aplicativo para continuar.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="confirmar_sessao">
+      <label>Código<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="6" class="bf-codigo"></label>
+      <button type="submit">Confirmar</button></form>
+  {% elif perfil.totp_ativo %}
+    <p class="pos"><strong>Ativada.</strong> Ao entrar, além da senha, o BrayaFrete pede o código do aplicativo.</p>
+    {% if obrigatoria %}<p class="bf-nota">Para a equipe do BrayaFrete ela é obrigatória e não pode ser desativada.</p>
+    {% else %}
+    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="desativar">
+      <label>Para desativar, digite o código atual<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" class="bf-codigo"></label>
+      <button type="submit" class="light">Desativar</button></form>
+    {% endif %}
+  {% else %}
+    <p>{% if obrigatoria %}Para a equipe do BrayaFrete ela é obrigatória. {% endif %}Instale um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator ou outro), leia o QR code e digite o código que aparecer.</p>
+    <div class="bf-qr">
+      <img src="{{ qr }}" alt="QR code para o aplicativo autenticador" width="200" height="200">
+      <div><small>Sem câmera? Digite esta chave no aplicativo:</small><code>{{ segredo }}</code></div>
+    </div>
+    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="ativar">
+      <label>Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="6" class="bf-codigo"></label>
+      <button type="submit">Ativar</button></form>
+  {% endif %}
+</section>
+{% endblock %}

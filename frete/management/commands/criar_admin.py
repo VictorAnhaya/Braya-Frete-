@@ -19,4 +19,6 @@ class Command(BaseCommand):
             admin.is_staff = admin.is_superuser = True
             admin.set_password(senha)
             admin.save()
+        from contas.models import perfil_de
+        perfil_de(admin)   # sem conta de cliente; a verificação em duas etapas é configurada no primeiro acesso
         self.stdout.write(f"Administrador {'criado' if criado else 'conferido'}: {usuario}")

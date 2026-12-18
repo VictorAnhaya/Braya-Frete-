@@ -280,6 +280,18 @@
     }));
   }
 
+  /* ---------- Copiar (senha temporária no painel) ---------- */
+  document.querySelectorAll('[data-copiar]').forEach((botao) => botao.addEventListener('click', async () => {
+    const alvo = document.getElementById(botao.dataset.copiar);
+    if (!alvo || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(alvo.textContent.trim());
+      const texto = botao.textContent;
+      botao.textContent = 'Copiado';
+      setTimeout(() => { botao.textContent = texto; }, 1600);
+    } catch (erro) { /* sem permissão: a pessoa seleciona e copia à mão */ }
+  }));
+
   /* As animações de entrada rodam uma vez; depois a classe sai para a troca de blocos comparar só o conteúdo. */
   setTimeout(() => document.querySelectorAll('.reveal').forEach((el) => el.classList.remove('reveal')), 900);
 })();

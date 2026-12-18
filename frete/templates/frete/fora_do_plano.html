@@ -1,0 +1,11 @@
+{% extends 'frete/base.html' %}
+{% block title %}Fora do plano · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar bf-aviso">
+  <span class="bf-aviso-icone bf-aviso-cadeado" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+  <h1>{{ modulo }} não está no seu plano</h1>
+  <p>Seu plano atual é o <strong>{{ conta.dados_plano.nome }}</strong>. Esta parte faz parte do plano <strong>{{ plano_minimo.nome }}</strong> (R$ {{ plano_minimo.preco|floatformat:2 }}/mês) e dos planos acima.</p>
+  <p>Para mudar de plano, fale com o atendimento do BrayaFrete.</p>
+  <a class="button light" href="{% url 'frete:inicio' %}">Voltar</a>
+</section>
+{% endblock %}

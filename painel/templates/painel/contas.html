@@ -1,0 +1,31 @@
+{% extends 'painel/base_painel.html' %}
+{% load frete_ui %}
+{% block titulo %}Clientes{% endblock %}
+{% block painel %}
+<header class="pn-cabeca"><div><span class="bf-eyebrow pn-eyebrow">Painel administrativo</span><h1>Clientes</h1></div>
+  <a class="button" href="{% url 'painel:conta_nova' %}">Novo cliente</a></header>
+<section class="bf-painel reveal">
+  <form method="get" class="pn-filtros">
+    <input type="search" name="q" value="{{ busca }}" placeholder="Buscar por nome ou CNPJ" aria-label="Buscar cliente">
+    <select name="situacao" aria-label="Situação"><option value="">Todas as situações</option>{% for codigo, nome in situacoes %}<option value="{{ codigo }}"{% if codigo == situacao %} selected{% endif %}>{{ nome }}</option>{% endfor %}</select>
+    <button type="submit" class="light">Filtrar</button>
+  </form>
+  <div class="bf-rolagem">
+    <table class="pn-tabela">
+      <thead><tr><th>Cliente</th><th>Plano</th><th>Situação</th><th>Válido até</th><th class="bf-num">Usuários</th><th class="bf-num">Transportadoras</th></tr></thead>
+      <tbody>
+      {% for c in contas %}
+      <tr>
+        <td class="pn-primeira"><a href="{% url 'painel:conta' c.pk %}"><b>{{ c.nome }}</b>{% if c.documento %}<small>{{ c.documento|doc }}</small>{% endif %}</a></td>
+        <td>{{ c.dados_plano.nome }}<small>R$ {{ c.dados_plano.preco|floatformat:2 }}/mês</small></td>
+        <td><span class="bf-situacao bf-situacao-{{ c.situacao }}">{{ c.get_situacao_display }}</span>{% if not c.acesso_liberado and c.situacao != 'suspensa' and c.situacao != 'cancelada' %}<small class="neg">vencida</small>{% endif %}</td>
+        <td>{{ c.valido_ate|date:"d/m/Y" }}</td>
+        <td class="bf-num">{{ c.n_usuarios }} / {{ c.dados_plano.usuarios }}</td>
+        <td class="bf-num">{{ c.n_empresas }} / {{ c.dados_plano.empresas }}</td>
+      </tr>
+      {% empty %}<tr><td colspan="6" class="pn-vazio">Nenhum cliente {% if busca or situacao %}com esse filtro{% else %}cadastrado ainda{% endif %}.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

@@ -12,7 +12,6 @@ Complementos (tpCTe 1) entram no faturamento mas não na margem: não são uma v
 """
 from __future__ import annotations
 
-from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 

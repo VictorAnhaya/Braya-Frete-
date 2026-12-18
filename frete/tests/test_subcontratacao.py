@@ -5,7 +5,6 @@ import urllib.error
 from datetime import timedelta
 from unittest import mock
 
-from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -169,9 +168,9 @@ class ConsultaTests(TestCase):
 
 class TelaTests(TestCase):
     def setUp(self):
-        self.empresa = Empresa.objects.create(nome="Transportes Teste", cnpj="11222333000181")
-        usuario = get_user_model().objects.create_user("operador", password="SenhaMuitoForte987!")
-        self.empresa.usuarios.add(usuario)
+        from frete.tests.fabrica import cliente
+        conta, usuario = cliente()
+        self.empresa = Empresa.objects.create(conta=conta, nome="Transportes Teste", cnpj="11222333000181")
         self.client.force_login(usuario)
         self.consultar = reverse("frete:consultar_subcontratados", args=[self.empresa.pk])
 

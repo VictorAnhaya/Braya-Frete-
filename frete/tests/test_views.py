@@ -2,14 +2,13 @@
 import io
 import zipfile
 
-from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
 from frete.models import Empresa
 from frete.models import Configuracao, Cte, Dre, RotaCte
-from frete.tests.fabrica import cancelamento_xml, cte_xml
+from frete.tests.fabrica import cancelamento_xml, cliente, cte_xml
 from frete.tests.test_motor import DRE_TEXTO
 
 CNPJ = "11222333000181"
@@ -25,10 +24,10 @@ def _zip(arquivos: dict) -> bytes:
 
 class TabelaFreteTests(TestCase):
     def setUp(self):
-        self.empresa = Empresa.objects.create(nome="Transportes Teste", cnpj=CNPJ)
-        self.outra = Empresa.objects.create(nome="Outra Transportadora", cnpj="44555666000199")
-        self.usuario = get_user_model().objects.create_user("operador", password="SenhaMuitoForte987!")
-        self.empresa.usuarios.add(self.usuario)
+        self.conta, self.usuario = cliente()
+        outra_conta, _ = cliente("Outro cliente", usuario=None)
+        self.empresa = Empresa.objects.create(conta=self.conta, nome="Transportes Teste", cnpj=CNPJ)
+        self.outra = Empresa.objects.create(conta=outra_conta, nome="Outra Transportadora", cnpj="44555666000199")
         self.client.force_login(self.usuario)
 
     def url(self, aba, empresa=None):
@@ -58,7 +57,7 @@ class TabelaFreteTests(TestCase):
         nova = Empresa.objects.get(nome="Nova Transportes")
         self.assertRedirects(resposta, self.url("parametros", nova))
         self.assertEqual(nova.cnpj, "33000167000101")
-        self.assertIn(self.usuario, nova.usuarios.all())
+        self.assertEqual(nova.conta, self.conta)
         resposta = self.client.post(reverse("frete:inicio"), {"nome": "Ruim", "cnpj": "123"})
         self.assertContains(resposta, "CNPJ inválido")
 

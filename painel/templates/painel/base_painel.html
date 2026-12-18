@@ -1,0 +1,13 @@
+{% extends 'frete/base.html' %}
+{% block title %}{% block titulo %}Painel{% endblock %} · Painel · BrayaFrete{% endblock %}
+{% block content %}
+<div class="pn-grade">
+  <nav class="pn-menu" aria-label="Painel administrativo">
+    <span class="pn-menu-rotulo">Painel</span>
+    <a href="{% url 'painel:inicio' %}" class="{% if aba == 'inicio' %}ativo{% endif %}"{% if aba == 'inicio' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h6V4H4zm10 7h6v-9h-6zM4 20h6v-4H4zm10-11h6V4h-6z"/></svg>Visão geral</a>
+    <a href="{% url 'painel:contas' %}" class="{% if aba == 'contas' %}ativo{% endif %}"{% if aba == 'contas' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg>Clientes</a>
+    <a href="{% url 'painel:seguranca' %}" class="{% if aba == 'seguranca' %}ativo{% endif %}"{% if aba == 'seguranca' %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Segurança</a>
+  </nav>
+  <div class="pn-conteudo">{% block painel %}{% endblock %}</div>
+</div>
+{% endblock %}

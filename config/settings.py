@@ -27,7 +27,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "contas",
     "frete",
+    "painel",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -38,6 +40,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "contas.middleware.AcessoMiddleware",
+    "contas.middleware.CabecalhosMiddleware",
 ]
 ROOT_URLCONF = "config.urls"
 TEMPLATES = [{
@@ -63,6 +67,8 @@ DATABASES = {"default": dj_database_url.parse(URL_DO_BANCO, conn_max_age=60) if 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.Argon2PasswordHasher", "django.contrib.auth.hashers.PBKDF2PasswordHasher"]
+if os.getenv("TESTES_RAPIDOS"):
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
@@ -70,6 +76,8 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 LOGIN_URL = "entrar"
+# Admin técnico do Django em caminho que ninguém adivinha (o painel do dia a dia fica em /painel/).
+ADMIN_CAMINHO = os.getenv("ADMIN_CAMINHO", "admin-tecnico").strip("/") or "admin-tecnico"
 LOGIN_REDIRECT_URL = "frete:inicio"
 LOGOUT_REDIRECT_URL = "entrar"
 
@@ -89,14 +97,18 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 90 * 1024 * 1024
 FILE_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 5000
 
-SESSION_COOKIE_AGE = 12 * 3600
+SESSION_COOKIE_AGE = 10 * 3600
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SECURE_SSL_REDIRECT = NO_RENDER
 SECURE_REDIRECT_EXEMPT = [r"^saude/?$"]  # checagem de saúde do Render
 SECURE_HSTS_SECONDS = 31536000 if NO_RENDER else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = NO_RENDER
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"

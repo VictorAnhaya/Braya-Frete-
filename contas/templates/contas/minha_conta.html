@@ -1,0 +1,27 @@
+{% extends 'frete/base.html' %}
+{% block title %}Minha conta · BrayaFrete{% endblock %}
+{% block content %}
+<div class="bf-conta-grade">
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Minha conta</h2><p>{{ user.get_full_name|default:user.username }}{% if user.email %} · {{ user.email }}{% endif %}</p></div></div>
+    {% if conta %}
+    <dl class="bf-dados">
+      <div><dt>Cliente</dt><dd>{{ conta.nome }}</dd></div>
+      <div><dt>Plano</dt><dd>{{ conta.dados_plano.nome }}</dd></div>
+      <div><dt>Situação</dt><dd><span class="bf-situacao bf-situacao-{{ conta.situacao }}">{{ conta.get_situacao_display }}</span></dd></div>
+      <div><dt>Válido até</dt><dd>{{ conta.valido_ate|date:"d/m/Y" }}{% if conta.acesso_liberado %} · {{ conta.dias_restantes }} dia{{ conta.dias_restantes|pluralize }}{% endif %}</dd></div>
+    </dl>
+    {% elif user.is_staff %}
+    <p class="bf-nota">Você é da equipe do BrayaFrete. Clientes, planos e usuários ficam no <a href="{% url 'painel:inicio' %}">painel</a>.</p>
+    {% endif %}
+  </section>
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Segurança</h2><p>Proteja o acesso aos dados das suas transportadoras.</p></div></div>
+    <div class="bf-seguranca-itens">
+      <a class="bf-seguranca-item" href="{% url 'contas:senha' %}"><strong>Trocar senha</strong><small>Ao trocar, as outras sessões abertas são encerradas.</small></a>
+      <a class="bf-seguranca-item" href="{% url 'contas:dois_fatores' %}"><strong>Verificação em duas etapas</strong>
+        <small>{% if perfil.totp_ativo %}<span class="pos">Ativada</span> · {{ perfil.codigos_recuperacao|length }} códigos de recuperação restantes{% else %}<span class="neg">Desativada</span> · recomendamos ativar{% endif %}</small></a>
+    </div>
+  </section>
+</div>
+{% endblock %}

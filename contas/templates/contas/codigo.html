@@ -1,0 +1,15 @@
+{% extends 'frete/base.html' %}
+{% load static %}
+{% block title %}Código de verificação · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar">
+  <img src="{% static 'frete/marca.svg' %}" alt="" width="44" height="44">
+  <h1>Código de verificação</h1>
+  <p>Abra o aplicativo autenticador no celular e digite o código de 6 números. Sem o celular, use um dos códigos de recuperação.</p>
+  <form method="post">
+    {% csrf_token %}
+    <label>Código<input type="text" name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="20" class="bf-codigo"></label>
+    <button type="submit">Confirmar</button>
+  </form>
+</section>
+{% endblock %}

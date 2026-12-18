@@ -29,13 +29,19 @@
   {% endif %}
 </section>
 <section class="bf-painel reveal">
-  <div class="bf-painel-cabeca"><div><h2>Nova transportadora</h2><p>Só o nome é obrigatório. Com o CNPJ, a importação aceita os CT-e emitidos por ele e pelas filiais.</p></div></div>
+  <div class="bf-painel-cabeca"><div><h2>Nova transportadora</h2><p>{% if conta %}Plano {{ conta.dados_plano.nome }}: até {{ conta.dados_plano.empresas }} transportadora{{ conta.dados_plano.empresas|pluralize }}.{% endif %} Com o CNPJ, a importação aceita os CT-e emitidos por ele e pelas filiais.</p></div></div>
+  {% if pode_cadastrar %}
   <form method="post" class="bf-nova-empresa">
     {% csrf_token %}
     <label class="bf-campo"><span>Nome</span><input name="nome" maxlength="120" required></label>
     <label class="bf-campo"><span>CNPJ</span><input name="cnpj" placeholder="00.000.000/0000-00" inputmode="text" autocomplete="off"></label>
     <button type="submit">Cadastrar</button>
   </form>
+  {% elif conta %}
+  <p class="bf-vazio">Você já usa todas as transportadoras do seu plano. Para cadastrar mais, fale com o atendimento sobre um plano maior.</p>
+  {% else %}
+  <p class="bf-vazio">Seu usuário não está ligado a uma conta de cliente.</p>
+  {% endif %}
 </section>
 </div>
 {% endblock %}

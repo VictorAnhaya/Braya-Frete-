@@ -1,0 +1,35 @@
+{% extends 'painel/base_painel.html' %}
+{% block titulo %}Segurança{% endblock %}
+{% block painel %}
+<header class="pn-cabeca"><div><span class="bf-eyebrow pn-eyebrow">Painel administrativo</span><h1>Segurança</h1></div></header>
+<div class="pn-duas pn-duas-largo">
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Registro de atividades</h2><p>Logins, ações nas transportadoras e tudo o que a equipe faz no painel.</p></div></div>
+    <form method="get" class="pn-filtros">
+      <input type="search" name="q" value="{{ busca }}" placeholder="Usuário, cliente, ação ou IP" aria-label="Buscar no registro">
+      <select name="nivel" aria-label="Nível"><option value="">Tudo</option><option value="alerta"{% if nivel == 'alerta' %} selected{% endif %}>Só alertas</option><option value="info"{% if nivel == 'info' %} selected{% endif %}>Só informação</option></select>
+      <button type="submit" class="light">Filtrar</button>
+    </form>
+    <div class="bf-rolagem">
+      <table class="pn-tabela">
+        <thead><tr><th>Quando</th><th>Usuário</th><th>Cliente</th><th>Ação</th><th>Detalhe</th><th>IP</th></tr></thead>
+        <tbody>
+        {% for e in pagina %}
+        <tr class="{% if e.nivel == 'alerta' %}pn-alerta{% endif %}"><td>{{ e.quando|date:"d/m/Y H:i:s" }}</td><td>{{ e.usuario_nome|default:"—" }}</td><td>{{ e.conta.nome|default:"—" }}</td><td><b>{{ e.acao }}</b></td><td class="pn-detalhe">{{ e.detalhe }}</td><td><code>{{ e.ip }}</code></td></tr>
+        {% empty %}<tr><td colspan="6" class="pn-vazio">Nada encontrado.</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if pagina.has_other_pages %}<nav class="pn-paginas" aria-label="Páginas">
+      {% if pagina.has_previous %}<a class="button light" href="?q={{ busca|urlencode }}&nivel={{ nivel }}&pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+      <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a class="button light" href="?q={{ busca|urlencode }}&nivel={{ nivel }}&pagina={{ pagina.next_page_number }}">Próxima</a>{% endif %}
+    </nav>{% endif %}
+  </section>
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Falhas de login · 24 h</h2><p>Depois de 5 falhas o usuário fica travado por 15 minutos; depois de 20, o IP.</p></div></div>
+    {% if falhas %}<ul class="pn-lista pn-lista-compacta">{% for f in falhas %}<li><div><strong>{{ f.usuario_nome|default:"(vazio)" }}</strong><small><code>{{ f.ip }}</code></small></div><span class="pn-prazo{% if f.n >= 5 %} urgente{% endif %}">{{ f.n }}×</span></li>{% endfor %}</ul>
+    {% else %}<p class="bf-vazio">Nenhuma falha nas últimas 24 horas.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -5,10 +5,10 @@ from django.db import models
 
 
 class Empresa(models.Model):
-    """Transportadora cadastrada. Quem está em `usuarios` vê e altera tudo dela."""
+    """Transportadora cadastrada por um cliente. Todos os usuários da conta veem e alteram os dados dela."""
+    conta = models.ForeignKey("contas.Conta", on_delete=models.CASCADE, related_name="empresas")
     nome = models.CharField(max_length=120)
     cnpj = models.CharField(max_length=14, blank=True)
-    usuarios = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="empresas")
     criada_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:

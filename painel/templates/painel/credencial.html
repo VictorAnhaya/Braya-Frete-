@@ -1,0 +1,16 @@
+{% extends 'painel/base_painel.html' %}
+{% load static %}
+{% block titulo %}{{ titulo }}{% endblock %}
+{% block painel %}
+<section class="bf-entrar bf-entrar-largo pn-credencial">
+  <h1>{{ titulo }}</h1>
+  <p>Passe estes dados para <strong>{{ novo.get_full_name|default:novo.username }}</strong>{% if conta %} ({{ conta.nome }}){% endif %} por um canal seguro. <strong>A senha não aparece de novo</strong> e precisa ser trocada no primeiro acesso.</p>
+  <dl class="bf-dados">
+    <div><dt>Endereço</dt><dd>{{ request.scheme }}://{{ request.get_host }}/entrar/</dd></div>
+    <div><dt>Usuário</dt><dd><code>{{ novo.username }}</code></dd></div>
+    <div><dt>Senha temporária</dt><dd class="pn-copiavel"><code class="pn-senha" id="senha-temporaria">{{ senha }}</code><button type="button" class="light pn-mini" data-copiar="senha-temporaria">Copiar</button></dd></div>
+  </dl>
+  {% if conta %}<div class="pn-acoes"><a class="button" href="{% url 'painel:conta' conta.pk %}">Voltar para a conta</a></div>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'frete/app.js' %}" defer></script>{% endblock %}

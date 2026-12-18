@@ -7,10 +7,8 @@ from __future__ import annotations
 
 import csv
 import re
-from datetime import date
-from urllib.parse import urlencode
-
-import logging
+from datetime import date, timedelta
+from functools import wraps
 
 from django.contrib import messages
 from django.http import HttpResponse, JsonResponse
@@ -25,10 +23,12 @@ from . import consulta_cnpj, servicos
 from .motor import antt, dre as motor_dre, formato, reforma as motor_reforma, rotas as motor_rotas, ufs
 from .motor import subcontratacao as motor_sub
 from .motor.analise import VISOES
-from .models import Empresa
+from contas import planos, seguranca
+from contas.models import Evento, perfil_de
+
+from .models import Cte, Empresa
 from .motor.parametros import RATEIOS, REGIMES, numero_br
 
-registro = logging.getLogger("frete")
 LIMITE_ENVIO = 80 * 1024 * 1024
 ABAS = [
     ("tabela", "Tabela de frete", ""),
@@ -42,16 +42,47 @@ CONFIGURACOES = [("parametros", "Parâmetros"), ("cte", "Importar CT-e & De-Para
 NOMES_ABAS = {**{codigo: nome for codigo, nome, _ in ABAS}, **dict(CONFIGURACOES)}
 
 
-def _empresas(usuario):
-    return usuario.empresas.all()
+LIMITE_CONSULTAS_HORA = 30   # Consulta Simples por conta, para não esgotar a consulta pública de CNPJ
+
+
+def _conta(request):
+    return perfil_de(request.user).conta
+
+
+def _empresas(request):
+    """Só as transportadoras da conta de quem está logado: uma conta nunca enxerga a outra."""
+    conta = _conta(request)
+    return Empresa.objects.filter(conta=conta) if conta else Empresa.objects.none()
 
 
 def _empresa(request, pk):
-    return get_object_or_404(_empresas(request.user), pk=pk)
+    return get_object_or_404(_empresas(request), pk=pk)
+
+
+def _liberado(request, modulo: str) -> bool:
+    conta = _conta(request)
+    return bool(conta and modulo in conta.modulos)
+
+
+def _fora_do_plano(request, modulo: str):
+    minimo = planos.plano_minimo(modulo)
+    return render(request, "frete/fora_do_plano.html", {
+        "modulo": planos.NOMES_MODULOS[modulo], "plano_minimo": minimo, "conta": _conta(request)}, status=403)
+
+
+def exige_modulo(modulo: str):
+    def decorador(view):
+        @wraps(view)
+        def interna(request, *args, **kwargs):
+            if not _liberado(request, modulo):
+                return _fora_do_plano(request, modulo)
+            return view(request, *args, **kwargs)
+        return interna
+    return decorador
 
 
 def log(request, empresa, acao: str, detalhe: str = "") -> None:
-    registro.info("%s · %s · %s · %s", request.user.username, empresa.pk, acao, detalhe)
+    seguranca.registrar(request, acao, f"{empresa.nome}: {detalhe}" if detalhe else empresa.nome, conta=empresa.conta)
 
 
 def _contexto(request, empresa, aba: str, **extra) -> dict:
@@ -59,7 +90,9 @@ def _contexto(request, empresa, aba: str, **extra) -> dict:
     params = servicos.parametros(config)
     contexto = {
         "empresa": empresa,
-        "empresas": _empresas(request.user).order_by("nome"),
+        "empresas": _empresas(request).order_by("nome"),
+        "modulos": _conta(request).modulos if _conta(request) else frozenset(),
+        "modulo_da_aba": planos.MODULO_DA_ABA,
         "config": config,
         "params": params,
         "rotas": config.rotas,
@@ -86,23 +119,29 @@ def _data(texto: str) -> date | None:
 @login_required
 def inicio(request):
     """Lista as empresas do usuário e cadastra uma nova. Com uma empresa só, vai direto para a tabela."""
-    if request.method == "POST":
+    conta = _conta(request)
+    if request.method == "POST" and conta:
         nome = request.POST.get("nome", "").strip()[:120]
         cnpj = motor_sub.limpar(request.POST.get("cnpj", ""))
-        if not nome:
+        limite = conta.dados_plano.empresas
+        if conta.empresas.count() >= limite:
+            messages.error(request, f"O plano {conta.dados_plano.nome} permite {limite} transportadora{'s' if limite > 1 else ''}.")
+        elif not nome:
             messages.error(request, "Informe o nome da empresa.")
         elif cnpj and motor_sub.tipo(cnpj) != "cnpj":
             messages.error(request, "CNPJ inválido: confira os dígitos.")
         else:
-            nova = Empresa.objects.create(nome=nome, cnpj=cnpj)
-            nova.usuarios.add(request.user)
+            nova = Empresa.objects.create(conta=conta, nome=nome, cnpj=cnpj)
+            log(request, nova, "empresa_cadastrada")
             messages.success(request, f"{nome} cadastrada. Comece pelos parâmetros.")
             return redirect("frete:aba", pk=nova.pk, aba="parametros")
-    empresas = list(_empresas(request.user).order_by("nome"))
+    empresas = list(_empresas(request).order_by("nome"))
     if request.method == "GET" and len(empresas) == 1 and "todas" not in request.GET:
         return redirect("frete:aba", pk=empresas[0].pk, aba="tabela")
     configuradas = set(servicos.Configuracao.objects.filter(empresa__in=empresas).values_list("empresa_id", flat=True))
-    return render(request, "frete/inicio.html", {"empresas": empresas, "configuradas": configuradas})
+    return render(request, "frete/inicio.html", {
+        "empresas": empresas, "configuradas": configuradas, "conta": conta,
+        "pode_cadastrar": bool(conta) and len(empresas) < conta.dados_plano.empresas})
 
 
 @login_required
@@ -119,6 +158,8 @@ def aba(request, pk, aba):
                "analise": _analise, "subcontratados": _subcontratados, "dre": _dre, "reforma": _reforma}
     if aba not in paginas:
         return redirect("frete:aba", pk=empresa_atual.pk, aba="tabela")
+    if not _liberado(request, planos.MODULO_DA_ABA[aba]):
+        return _fora_do_plano(request, planos.MODULO_DA_ABA[aba])
     return paginas[aba](request, empresa_atual)
 
 
@@ -283,6 +324,9 @@ def salvar(request, pk):
     empresa_atual = _empresa(request, pk)
     dados = request.POST
     alvo, campo, valor = dados.get("alvo", ""), dados.get("campo", ""), dados.get("valor", "")
+    modulo = {"reforma": "reforma", "dre": "dre", "cliente": "cte", "rota_cte": "cte"}.get(alvo, "base")
+    if not _liberado(request, modulo):
+        return JsonResponse({"erro": "Esta parte não está no plano da sua conta."}, status=403)
     try:
         if alvo == "parametro":
             servicos.salvar_parametro(empresa_atual, campo, valor, request.user)
@@ -311,6 +355,7 @@ def _volta(empresa, aba, consulta=""):
 
 @login_required
 @require_POST
+@exige_modulo("cte")
 def importar_cte(request, pk):
     empresa_atual = _empresa(request, pk)
     arquivos = request.FILES.getlist("arquivos")
@@ -320,8 +365,16 @@ def importar_cte(request, pk):
     if sum(a.size for a in arquivos) > LIMITE_ENVIO:
         messages.error(request, "O envio passou de 80 MB. Divida os ZIP em partes menores.")
         return _volta(empresa_atual, "cte")
+    limite = empresa_atual.conta.dados_plano.ctes_mes
+    if limite is not None:
+        inicio_mes = timezone.localdate().replace(day=1)
+        no_mes = Cte.objects.filter(empresa__conta=empresa_atual.conta, importado_em__date__gte=inicio_mes).count()
+        if no_mes >= limite:
+            messages.error(request, f"O plano {empresa_atual.conta.dados_plano.nome} importa até {limite} CT-e por mês, "
+                                    "e esse limite já foi atingido. Ele volta no dia 1º.")
+            return _volta(empresa_atual, "cte")
     resultado = servicos.importar_ctes(empresa_atual, arquivos)
-    log(request, empresa_atual, "CT-e importados (Tabela de Frete)", resultado.texto())
+    log(request, empresa_atual, "cte_importados", resultado.texto())
     (messages.success if resultado.novos or not resultado.erros else messages.error)(request, resultado.texto())
     for erro in resultado.erros[:servicos.LIMITE_ERROS_LISTADOS]:
         messages.warning(request, erro)
@@ -330,16 +383,18 @@ def importar_cte(request, pk):
 
 @login_required
 @require_POST
+@exige_modulo("cte")
 def limpar_cte(request, pk):
     empresa_atual = _empresa(request, pk)
     apagados = servicos.limpar_ctes(empresa_atual)
-    log(request, empresa_atual, "CT-e apagados (Tabela de Frete)", f"{apagados} registros")
+    log(request, empresa_atual, "cte_apagados", f"{apagados} registros")
     messages.success(request, "Todos os CT-e desta empresa foram retirados da base. O De-Para continua salvo.")
     return _volta(empresa_atual, "cte")
 
 
 @login_required
 @require_POST
+@exige_modulo("dre")
 def dre_anexar(request, pk):
     empresa_atual = _empresa(request, pk)
     arquivo = request.FILES.get("arquivo")
@@ -357,13 +412,14 @@ def dre_anexar(request, pk):
         messages.error(request, str(erro))
         return _volta(empresa_atual, "dre")
     servicos.anexar_dre(empresa_atual, planilha, nome)
-    log(request, empresa_atual, "DRE anexada (Tabela de Frete)", f"{nome} · {len(planilha.linhas)} linhas")
+    log(request, empresa_atual, "dre_anexada", f"{nome} · {len(planilha.linhas)} linhas")
     messages.success(request, f"DRE lida: {len(planilha.linhas)} linhas classificadas automaticamente. Revise a classificação.")
     return _volta(empresa_atual, "dre")
 
 
 @login_required
 @require_POST
+@exige_modulo("dre")
 def dre_acao(request, pk, acao):
     empresa_atual = _empresa(request, pk)
     if acao == "classificar":
@@ -382,7 +438,7 @@ def dre_acao(request, pk, acao):
                 detalhe = f"custo fixo {formato.reais(params.custo_fixo_mensal)}/mês em {formato.numero(params.km_mes)} km"
                 if servicos.dre_da_empresa(empresa_atual).usar_variavel:
                     detalhe += f" e custo variável {formato.reais(params.custo_variavel_km, 2)}/km"
-            log(request, empresa_atual, "DRE aplicada na tabela de frete", detalhe)
+            log(request, empresa_atual, "dre_aplicada", detalhe)
             messages.success(request, f"Aplicado na tabela de frete: {detalhe}.")
     elif acao == "limpar":
         servicos.apagar_dre(empresa_atual)
@@ -392,8 +448,13 @@ def dre_acao(request, pk, acao):
 
 @login_required
 @require_POST
+@exige_modulo("consulta")
 def consultar_subcontratados(request, pk):
     empresa_atual = _empresa(request, pk)
+    uma_hora = timezone.now() - timedelta(hours=1)
+    if Evento.objects.filter(conta=empresa_atual.conta, acao="consulta_simples", quando__gte=uma_hora).count() >= LIMITE_CONSULTAS_HORA:
+        messages.error(request, f"Limite de {LIMITE_CONSULTAS_HORA} consultas por hora atingido. Tente de novo mais tarde.")
+        return _subcontratados(request, empresa_atual, consulta={})
     leitura = motor_sub.ler_documentos(request.POST.get("documentos", ""))
     if leitura.invalidos:
         messages.warning(request, "Documentos inválidos (CNPJ ou CPF com dígito errado), fora da consulta: "
@@ -422,7 +483,7 @@ def consultar_subcontratados(request, pk):
     )
     cadastros = consulta_cnpj.consultar(leitura.documentos)
     creditos = motor_sub.comparar(list(cadastros.values()), opcoes, _escolhas(request.POST, leitura.documentos))
-    log(request, empresa_atual, "Consulta Simples dos subcontratados (Tabela de Frete)",
+    log(request, empresa_atual, "consulta_simples",
         f"{len(leitura.documentos)} documentos · {origem} → {destino}")
     return _subcontratados(request, empresa_atual, consulta={
         "creditos": creditos,
@@ -478,6 +539,7 @@ def tabela_csv(request, pk):
 
 @login_required
 @require_GET
+@exige_modulo("cte")
 def analise_csv(request, pk):
     empresa_atual = _empresa(request, pk)
     config = servicos.configuracao(empresa_atual)

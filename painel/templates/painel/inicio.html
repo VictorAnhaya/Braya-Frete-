@@ -1,0 +1,28 @@
+{% extends 'painel/base_painel.html' %}
+{% block titulo %}Visão geral{% endblock %}
+{% block painel %}
+<header class="pn-cabeca"><div><span class="bf-eyebrow pn-eyebrow">Painel administrativo</span><h1>Visão geral</h1></div>
+  <a class="button" href="{% url 'painel:conta_nova' %}">Novo cliente</a></header>
+<div class="pn-kpis reveal">
+  <article class="pn-kpi pn-kpi-destaque"><span>Receita mensal (contas ativas)</span><strong>R$ {{ receita|floatformat:2 }}</strong><small>{% for p, n in por_plano %}{{ n }} {{ p.nome }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></article>
+  <article class="pn-kpi"><span>Clientes ativos</span><strong>{{ ativas }}</strong><small>{{ usuarios }} usuários com acesso</small></article>
+  <article class="pn-kpi"><span>Em teste</span><strong>{{ em_teste }}</strong><small>{{ vencendo|length }} vencem em até 7 dias</small></article>
+  <article class="pn-kpi{% if bloqueadas %} pn-kpi-alerta{% endif %}"><span>Sem acesso</span><strong>{{ bloqueadas }}</strong><small>suspensas, canceladas ou vencidas</small></article>
+  <article class="pn-kpi{% if falhas_24h >= 10 %} pn-kpi-alerta{% endif %}"><span>Logins com falha</span><strong>{{ falhas_24h }}</strong><small>nas últimas 24 horas</small></article>
+</div>
+<div class="pn-duas">
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Vencendo nos próximos 7 dias</h2><p>Teste ou licença que acaba logo: hora de falar com o cliente.</p></div></div>
+    {% if vencendo %}<ul class="pn-lista">{% for c in vencendo %}
+      <li><a href="{% url 'painel:conta' c.pk %}"><strong>{{ c.nome }}</strong><small>{{ c.get_situacao_display }} · {{ c.dados_plano.nome }}</small></a>
+        <span class="pn-prazo{% if c.dias_restantes <= 2 %} urgente{% endif %}">{% if c.dias_restantes == 0 %}vence hoje{% else %}{{ c.dias_restantes }} dia{{ c.dias_restantes|pluralize }}{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="bf-vazio">Nenhuma conta vence nos próximos 7 dias.</p>{% endif %}
+  </section>
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Alertas recentes</h2><p>Logins com falha, bloqueios, redefinições e suspensões.</p></div><a class="button light" href="{% url 'painel:seguranca' %}?nivel=alerta">Ver todos</a></div>
+    {% if alertas %}<ul class="pn-lista">{% for e in alertas %}
+      <li><div><strong>{{ e.acao }}</strong><small>{{ e.usuario_nome|default:"—" }}{% if e.conta %} · {{ e.conta.nome }}{% endif %}{% if e.detalhe %} · {{ e.detalhe|truncatechars:60 }}{% endif %}</small></div><span class="pn-quando">{{ e.quando|date:"d/m H:i" }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="bf-vazio">Nenhum alerta.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

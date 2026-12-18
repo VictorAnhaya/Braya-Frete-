@@ -1,0 +1,28 @@
+{% extends 'painel/base_painel.html' %}
+{% block titulo %}Novo cliente{% endblock %}
+{% block painel %}
+<header class="pn-cabeca"><div><a class="pn-voltar" href="{% url 'painel:contas' %}">← Clientes</a><h1>Novo cliente</h1></div></header>
+<form method="post" class="pn-form">
+  {% csrf_token %}
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Conta</h2><p>O teste grátis é de 7 dias; para quem já pagou, marque Ativa e a data de vencimento da licença.</p></div></div>
+    <div class="pn-campos">
+      {% include 'painel/_campo.html' with campo=form.nome %}
+      {% include 'painel/_campo.html' with campo=form.documento ajuda="Opcional" %}
+      {% include 'painel/_campo.html' with campo=form.plano %}
+      {% include 'painel/_campo.html' with campo=form.situacao %}
+      {% include 'painel/_campo.html' with campo=form.valido_ate %}
+    </div>
+    <div class="pn-planos">{% for p in planos %}<div><strong>{{ p.nome }} · R$ {{ p.preco|floatformat:2 }}</strong><small>{{ p.usuarios }} usuários · {{ p.empresas }} transportadora{{ p.empresas|pluralize }}{% if p.ctes_mes %} · {{ p.ctes_mes }} CT-e/mês{% elif p.ctes_mes is None %} · CT-e sem limite{% endif %}</small></div>{% endfor %}</div>
+  </section>
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Responsável pela conta</h2><p>O sistema gera uma senha temporária, mostrada uma única vez, e pede a troca no primeiro acesso.</p></div></div>
+    <div class="pn-campos">
+      {% include 'painel/_campo.html' with campo=form.dono_nome %}
+      {% include 'painel/_campo.html' with campo=form.dono_usuario ajuda="Ex.: joao.silva" %}
+      {% include 'painel/_campo.html' with campo=form.dono_email ajuda="Opcional" %}
+    </div>
+  </section>
+  <div class="pn-acoes"><button type="submit">Criar cliente</button></div>
+</form>
+{% endblock %}

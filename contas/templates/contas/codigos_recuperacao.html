@@ -1,0 +1,10 @@
+{% extends 'frete/base.html' %}
+{% block title %}Códigos de recuperação · BrayaFrete{% endblock %}
+{% block content %}
+<section class="bf-entrar bf-entrar-largo">
+  <h1>Guarde os códigos de recuperação</h1>
+  <p>Verificação em duas etapas ativada. Se perder o celular, entre com um destes códigos no lugar do código do aplicativo. <strong>Cada um vale uma vez e eles não aparecem de novo.</strong></p>
+  <ul class="bf-codigos">{% for c in codigos %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+  <a class="button" href="{% url 'contas:minha_conta' %}">Já guardei</a>
+</section>
+{% endblock %}

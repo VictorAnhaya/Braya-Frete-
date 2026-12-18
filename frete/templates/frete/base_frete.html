@@ -24,10 +24,10 @@
   <nav class="bf-abas" aria-label="Telas da Tabela de Frete">
     <div class="bf-abas-config">
       <span class="bf-abas-rotulo">Configurações</span>
-      {% for codigo, nome in configuracoes %}<a class="bf-pilula{% if aba == codigo %} ativa{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if codigo == 'parametros' %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>{% endif %}{{ nome }}</a>{% endfor %}
+      {% for codigo, nome in configuracoes %}<a class="bf-pilula{% if aba == codigo %} ativa{% endif %}{% if modulo_da_aba|item:codigo not in modulos %} bloqueada{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if codigo == 'parametros' %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>{% endif %}{{ nome }}</a>{% endfor %}
     </div>
     <div class="bf-abas-principais">
-      {% for codigo, nome, selo in abas %}{% if forloop.counter0 == primeiro_modulo %}<span class="bf-divisor" aria-hidden="true"></span>{% endif %}<a class="bf-aba{% if aba == codigo %} ativa{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if selo %}<i>{{ selo }}</i>{% endif %}{{ nome }}</a>{% endfor %}
+      {% for codigo, nome, selo in abas %}{% if forloop.counter0 == primeiro_modulo %}<span class="bf-divisor" aria-hidden="true"></span>{% endif %}<a class="bf-aba{% if aba == codigo %} ativa{% endif %}{% if modulo_da_aba|item:codigo not in modulos %} bloqueada{% endif %}" href="{% url 'frete:aba' empresa.pk codigo %}" {% if aba == codigo %}aria-current="page"{% endif %}>{% if modulo_da_aba|item:codigo not in modulos %}<svg class="bf-cadeado" viewBox="0 0 24 24" aria-label="fora do plano"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>{% elif selo %}<i>{{ selo }}</i>{% endif %}{{ nome }}</a>{% endfor %}
     </div>
   </nav>
 </section>

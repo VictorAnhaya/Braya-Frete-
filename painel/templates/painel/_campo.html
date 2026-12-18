@@ -1,0 +1,1 @@
+<label class="bf-campo{% if largo %} pn-largo{% endif %}"><span>{{ campo.label }}</span>{{ campo }}{% if campo.errors %}<small class="neg">{{ campo.errors|join:" " }}</small>{% elif ajuda %}<small>{{ ajuda }}</small>{% endif %}</label>

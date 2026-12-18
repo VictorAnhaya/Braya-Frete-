@@ -1,0 +1,80 @@
+{% extends 'painel/base_painel.html' %}
+{% load static frete_ui %}
+{% block titulo %}{{ conta.nome }}{% endblock %}
+{% block painel %}
+<header class="pn-cabeca"><div><a class="pn-voltar" href="{% url 'painel:contas' %}">← Clientes</a><h1>{{ conta.nome }}</h1>
+  <p class="pn-subtitulo"><span class="bf-situacao bf-situacao-{{ conta.situacao }}">{{ conta.get_situacao_display }}</span> Plano {{ conta.dados_plano.nome }} · {% if conta.acesso_liberado %}{{ conta.dias_restantes }} dia{{ conta.dias_restantes|pluralize }} restantes{% else %}<span class="neg">{{ conta.motivo_bloqueio }}</span>{% endif %}</p></div>
+  <div class="pn-botoes">
+    <form method="post" action="{% url 'painel:conta_acao' conta.pk 'estender' %}">{% csrf_token %}<button type="submit" class="light">+30 dias</button></form>
+    {% if conta.situacao != 'ativa' %}<form method="post" action="{% url 'painel:conta_acao' conta.pk 'ativar' %}">{% csrf_token %}<button type="submit">Ativar</button></form>{% endif %}
+    {% if conta.situacao != 'suspensa' %}<form method="post" action="{% url 'painel:conta_acao' conta.pk 'suspender' %}" data-confirmar="Suspender {{ conta.nome }}? Os usuários dela não conseguem entrar até a conta ser reativada.">{% csrf_token %}<button type="submit" class="perigo-claro">Suspender</button></form>{% endif %}
+  </div>
+</header>
+<div class="pn-duas">
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Dados e licença</h2></div></div>
+    <form method="post" class="pn-form">
+      {% csrf_token %}
+      <div class="pn-campos">
+        {% include 'painel/_campo.html' with campo=form.nome %}
+        {% include 'painel/_campo.html' with campo=form.documento %}
+        {% include 'painel/_campo.html' with campo=form.plano %}
+        {% include 'painel/_campo.html' with campo=form.situacao %}
+        {% include 'painel/_campo.html' with campo=form.valido_ate %}
+        {% include 'painel/_campo.html' with campo=form.observacoes largo=True %}
+      </div>
+      <div class="pn-acoes"><button type="submit">Salvar</button></div>
+    </form>
+  </section>
+  <section class="bf-painel reveal">
+    <div class="bf-painel-cabeca"><div><h2>Uso</h2></div></div>
+    <dl class="bf-dados">
+      <div><dt>Usuários ativos</dt><dd>{{ perfis|length }} / {{ conta.dados_plano.usuarios }}</dd></div>
+      <div><dt>Transportadoras</dt><dd>{{ empresas|length }} / {{ conta.dados_plano.empresas }}</dd></div>
+      <div><dt>CT-e neste mês</dt><dd>{{ ctes_mes }}{% if conta.dados_plano.ctes_mes %} / {{ conta.dados_plano.ctes_mes }}{% endif %}</dd></div>
+      <div><dt>Cliente desde</dt><dd>{{ conta.criada_em|date:"d/m/Y" }}</dd></div>
+    </dl>
+    {% if empresas %}<ul class="pn-lista pn-lista-compacta">{% for e in empresas %}<li><div><strong>{{ e.nome }}</strong><small>{% if e.cnpj %}{{ e.cnpj|doc }}{% else %}sem CNPJ{% endif %}</small></div><span class="pn-quando">{{ e.n_ctes }} CT-e</span></li>{% endfor %}</ul>{% endif %}
+  </section>
+</div>
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Usuários</h2><p>Redefinir a senha encerra as sessões abertas do usuário e gera uma senha temporária.</p></div></div>
+  <div class="bf-rolagem">
+    <table class="pn-tabela">
+      <thead><tr><th>Usuário</th><th>Papel</th><th>Duas etapas</th><th>Último acesso</th><th>Situação</th><th class="bf-num">Ações</th></tr></thead>
+      <tbody>
+      {% for p in perfis %}{% with u=p.usuario %}
+      <tr class="{% if not u.is_active %}pn-inativo{% endif %}">
+        <td class="pn-primeira"><b>{{ u.get_full_name|default:u.username }}</b><small>{{ u.username }}{% if u.email %} · {{ u.email }}{% endif %}</small></td>
+        <td>{{ p.get_papel_display }}</td>
+        <td>{% if p.totp_ativo %}<span class="pos">Ativada</span>{% else %}<span class="pn-cinza">Desativada</span>{% endif %}</td>
+        <td>{{ u.last_login|date:"d/m/Y H:i"|default:"nunca" }}{% if p.trocar_senha %}<small>aguardando troca de senha</small>{% endif %}</td>
+        <td>{% if u.is_active %}<span class="pos">Ativo</span>{% else %}<span class="neg">Bloqueado</span>{% endif %}</td>
+        <td class="bf-num"><div class="pn-acoes-linha">
+          <form method="post" action="{% url 'painel:usuario_acao' u.pk 'senha' %}" data-confirmar="Gerar nova senha temporária para {{ u.username }}? As sessões abertas dele serão encerradas.">{% csrf_token %}<button type="submit" class="light pn-mini">Nova senha</button></form>
+          {% if p.totp_ativo %}<form method="post" action="{% url 'painel:usuario_acao' u.pk 'zerar_2fa' %}" data-confirmar="Desligar a verificação em duas etapas de {{ u.username }}? Use só se ele perdeu o celular e os códigos.">{% csrf_token %}<button type="submit" class="light pn-mini">Zerar 2 etapas</button></form>{% endif %}
+          {% if u.is_active %}<form method="post" action="{% url 'painel:usuario_acao' u.pk 'bloquear' %}" data-confirmar="Bloquear {{ u.username }}?">{% csrf_token %}<button type="submit" class="light pn-mini pn-perigo">Bloquear</button></form>
+          {% else %}<form method="post" action="{% url 'painel:usuario_acao' u.pk 'desbloquear' %}">{% csrf_token %}<button type="submit" class="light pn-mini">Desbloquear</button></form>{% endif %}
+        </div></td>
+      </tr>
+      {% endwith %}{% empty %}<tr><td colspan="6" class="pn-vazio">Nenhum usuário.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pode_criar_usuario %}
+  <form method="post" action="{% url 'painel:usuario_novo' conta.pk %}" class="pn-novo-usuario">
+    {% csrf_token %}
+    <label class="bf-campo"><span>Nome</span><input name="nome" maxlength="150" required></label>
+    <label class="bf-campo"><span>Usuário</span><input name="usuario" maxlength="60" required placeholder="maria.souza" autocomplete="off"></label>
+    <label class="bf-campo"><span>E-mail</span><input name="email" type="email" maxlength="254"></label>
+    <button type="submit">Adicionar usuário</button>
+  </form>
+  {% else %}<p class="bf-nota">Limite de usuários do plano {{ conta.dados_plano.nome }} atingido.</p>{% endif %}
+</section>
+<section class="bf-painel reveal">
+  <div class="bf-painel-cabeca"><div><h2>Atividade recente</h2></div><a class="button light" href="{% url 'painel:seguranca' %}?q={{ conta.nome|urlencode }}">Ver tudo</a></div>
+  {% if eventos %}<ul class="pn-lista pn-lista-compacta">{% for e in eventos %}<li><div><strong class="{% if e.nivel == 'alerta' %}neg{% endif %}">{{ e.acao }}</strong><small>{{ e.usuario_nome|default:"—" }}{% if e.detalhe %} · {{ e.detalhe|truncatechars:80 }}{% endif %}</small></div><span class="pn-quando">{{ e.quando|date:"d/m H:i" }}</span></li>{% endfor %}</ul>
+  {% else %}<p class="bf-vazio">Sem atividade ainda.</p>{% endif %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'frete/app.js' %}" defer></script>{% endblock %}

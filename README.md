@@ -51,3 +51,19 @@ e cria o administrador antes de atender. Variáveis:
 | `DATABASE_URL` | Postgres (o gratuito expira em 30 dias; o pago entra sem mudar código) |
 | `SECRET_KEY` | Chave do Django |
 | `ADMIN_USUARIO` / `ADMIN_SENHA` | Administrador inicial; os outros usuários são criados em /administracao/ |
+
+## Segurança e painel administrativo
+
+- **Clientes (contas):** cada cliente tem plano, situação (teste, ativa, suspensa, cancelada) e validade. Usuários e
+  transportadoras pertencem a uma conta, e uma conta nunca vê os dados de outra. Conta vencida ou suspensa fica bloqueada.
+- **Planos:** `contas/planos.py` define preço, telas liberadas e limites (usuários, transportadoras, CT-e por mês).
+- **Login:** trava de 15 minutos depois de 5 falhas por usuário ou 20 por IP; mensagem de erro genérica; senhas com Argon2.
+- **Duas etapas (TOTP):** obrigatória para a equipe e opcional para os clientes (Minha conta). Segredo cifrado no banco,
+  código de uso único e 8 códigos de recuperação. Atenção: trocar a `SECRET_KEY` invalida as duas etapas já configuradas.
+- **Senha temporária:** criada pelo painel, mostrada uma vez e trocada no primeiro acesso.
+- **Auditoria:** logins, ações nas transportadoras e tudo o que a equipe faz no painel (sem senhas nem códigos).
+- **Cabeçalhos:** HTTPS obrigatório com HSTS, CSP sem script de terceiros, `X-Frame-Options: DENY`, `no-store` em telas logadas.
+- **Painel:** `/painel/` (só equipe) — visão geral (receita, testes vencendo, alertas), clientes, usuários e segurança.
+- **Admin técnico do Django:** em `/admin-tecnico/` (mude com `ADMIN_CAMINHO`), passa pelo mesmo login com duas etapas.
+
+Testes: `DEBUG=true TESTES_RAPIDOS=1 python manage.py test`

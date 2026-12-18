@@ -13,14 +13,14 @@
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <header class="bf-barra-topo">
   <div class="bf-barra-dentro">
-    <a class="bf-logo" href="{% if user.is_authenticated %}{% url 'frete:inicio' %}?todas=1{% else %}{% url 'entrar' %}{% endif %}">
+    <a class="bf-logo" href="{% if user.is_authenticated %}{% if user.is_staff %}{% url 'painel:inicio' %}{% else %}{% url 'frete:inicio' %}?todas=1{% endif %}{% else %}{% url 'entrar' %}{% endif %}">
       <img src="{% static 'frete/marca.svg' %}" alt="" width="32" height="32"><span>Braya<b>Frete</b></span>
     </a>
     {% if user.is_authenticated %}
     <div class="bf-conta">
       <span>{{ user.get_full_name|default:user.username }}</span>
-      <a href="{% url 'frete:inicio' %}?todas=1">Empresas</a>
-      {% if user.is_staff %}<a href="{% url 'admin:index' %}">Usuários</a>{% endif %}
+      {% if user.is_staff %}<a href="{% url 'painel:inicio' %}">Painel</a>{% else %}<a href="{% url 'frete:inicio' %}?todas=1">Empresas</a>{% endif %}
+      <a href="{% url 'contas:minha_conta' %}">Minha conta</a>
       <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
     </div>
     {% endif %}
