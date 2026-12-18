@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: braya-frete
+    runtime: python
+    plan: free  # hiberna após 15 min sem acesso; o primeiro acesso depois disso leva cerca de 1 minuto
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn wsgi:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 60
+    healthCheckPath: /saude
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: BRAYA_SENHA
+        sync: false

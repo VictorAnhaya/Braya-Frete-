@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>{% block titulo %}BrayaFrete{% endblock %} · BRAYA Tech</title>
+<link rel="icon" href="{{ url_for('static', filename='img/favicon-32.png') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-dentro">
+    <a class="marca" href="{{ url_for('braya.inicio') }}" aria-label="BrayaFrete, início">
+      <img src="{{ url_for('static', filename='img/braya-nome-claro.png') }}" alt="BRAYA Tech" width="132" height="20">
+      <span class="marca-produto">Frete</span>
+    </a>
+    {% if com_senha and session.get('entrou') %}
+    <form method="post" action="{{ url_for('braya.sair') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="botao-fantasma" type="submit">Sair</button></form>
+    {% endif %}
+  </div>
+</header>
+<main id="conteudo" class="pagina">
+  {% with mensagens = get_flashed_messages(with_categories=true) %}{% if mensagens %}
+  <div class="mensagens">{% for categoria, texto in mensagens %}<p class="mensagem mensagem-{{ categoria }}" role="status">{{ texto }}</p>{% endfor %}</div>
+  {% endif %}{% endwith %}
+  {% block conteudo %}{% endblock %}
+</main>
+<footer class="rodape">BrayaFrete · uma solução BRAYA Tech</footer>
+<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

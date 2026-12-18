@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<section class="cartao entrar surgir">
+  <span class="sobretitulo">Acesso restrito</span>
+  <h1>Entrar no BrayaFrete</h1>
+  <p>Digite a senha de acesso da equipe.</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <label class="campo"><span>Senha</span><input type="password" name="senha" autocomplete="current-password" required autofocus></label>
+    <button class="botao" type="submit">Entrar</button>
+  </form>
+</section>
+{% endblock %}
