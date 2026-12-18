@@ -1,7 +1,7 @@
 """BrayaFrete: consulta de regime dos transportadores subcontratados e comparação do crédito de cada um.
 
 Sem banco de dados, pensado para o plano gratuito do Render. O acesso é protegido por uma senha única
-(variável BRAYA_SENHA); sem ela definida, a tela fica aberta, o que só deve acontecer no computador local.
+(variável BRAYA_SENHA). No Render a tela não abre sem ela; no computador local, sem senha, abre direto.
 """
 from __future__ import annotations
 
@@ -24,6 +24,7 @@ def create_app(config: dict | None = None) -> Flask:
     app.config.update(
         SECRET_KEY=segredo,
         SENHA=os.getenv("BRAYA_SENHA", ""),
+        EXIGE_SENHA=producao,  # no Render a tela não abre sem senha definida
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=producao,

@@ -131,3 +131,10 @@ def test_senha_protege_a_tela():
 
 def test_saude(cliente):
     assert cliente.get("/saude").get_data(as_text=True) == "ok"
+
+
+def test_producao_sem_senha_nao_abre():
+    app = create_app({"TESTING": True, "SECRET_KEY": "teste", "SENHA": "", "EXIGE_SENHA": True})
+    resposta = app.test_client().get("/")
+    assert resposta.status_code == 503
+    assert "BRAYA_SENHA" in resposta.get_data(as_text=True)

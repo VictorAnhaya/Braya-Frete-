@@ -49,6 +49,8 @@ def _proteger_envios():
 def exige_acesso(view):
     @wraps(view)
     def interna(*args, **kwargs):
+        if current_app.config["EXIGE_SENHA"] and not current_app.config["SENHA"]:
+            return render_template("sem_senha.html"), 503
         if current_app.config["SENHA"] and not session.get("entrou"):
             return redirect(url_for("braya.entrar", proximo=request.path))
         return view(*args, **kwargs)
