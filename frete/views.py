@@ -19,7 +19,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from django.contrib.auth.decorators import login_required
 
-from . import consulta_cnpj, servicos
+from . import consulta_cnpj, relatorio_simples, servicos
 from .motor import antt, dre as motor_dre, formato, reforma as motor_reforma, rotas as motor_rotas, ufs
 from .motor import subcontratacao as motor_sub
 from .motor.analise import VISOES
@@ -284,7 +284,7 @@ def _escolhas(dados, documentos) -> dict:
     for documento in documentos:
         escolhas[documento] = motor_sub.Escolha(
             dentro_do_das=dados.get(f"das_{documento}", "dentro") != "fora",
-            aliquota_das=_limitado(dados.get(f"aliquota_{documento}"), 0, 30),
+            rbt12=_limitado(dados.get(f"faturamento_{documento}"), 0.01, 1_000_000_000),
         )
     return escolhas
 
@@ -483,13 +483,21 @@ def consultar_subcontratados(request, pk):
     )
     cadastros = consulta_cnpj.consultar(leitura.documentos)
     creditos = motor_sub.comparar(list(cadastros.values()), opcoes, _escolhas(request.POST, leitura.documentos))
+    consultado_em = consulta_cnpj.ultima_consulta(leitura.documentos)
+    if request.POST.get("formato") == "xlsx":
+        log(request, empresa_atual, "relatorio_simples", f"{len(leitura.documentos)} documentos · {origem} → {destino}")
+        return relatorio_simples.resposta(
+            empresa_atual, creditos, opcoes, origem=origem, destino=destino, consultado_em=consultado_em,
+            regime_contratante=REGIMES.get(params.regime, params.regime))
     log(request, empresa_atual, "consulta_simples",
         f"{len(leitura.documentos)} documentos · {origem} → {destino}")
+    resumo = motor_sub.consolidar(creditos)
     return _subcontratados(request, empresa_atual, consulta={
         "creditos": creditos,
-        "melhor": next((c for c in creditos if c.maior), None),
-        "comparaveis": sum(1 for c in creditos if c.posicao),
-        "consultado_em": consulta_cnpj.ultima_consulta(leitura.documentos),
+        "resumo": resumo,
+        "melhor": resumo["maior"],
+        "comparaveis": resumo["comparaveis"],
+        "consultado_em": consultado_em,
         "documentos": leitura.documentos,
     })
 

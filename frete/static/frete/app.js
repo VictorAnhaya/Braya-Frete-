@@ -205,7 +205,8 @@
   /* ---------- Consulta Simples: refaz o cálculo quando muda uma escolha do resultado ---------- */
   document.querySelectorAll('form[data-reenviar]').forEach((form) => {
     const enviar = () => (form.requestSubmit ? form.requestSubmit() : form.submit());
-    form.addEventListener('submit', () => {
+    form.addEventListener('submit', (evento) => {
+      if (evento.submitter?.hasAttribute('data-baixar')) return;   // download: a página continua onde está
       const botao = form.querySelector('[data-consultar]');
       if (botao) { botao.disabled = true; botao.textContent = 'Consultando…'; }
       form.classList.add('enviando');

@@ -539,3 +539,26 @@ html { scroll-padding-top: 96px; }
 @media (max-width: 1100px) { .pn-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pn-duas, .pn-duas-largo { grid-template-columns: 1fr; } }
 @media (max-width: 800px) { .pn-grade { grid-template-columns: 1fr; } .pn-menu { position: static; flex-direction: row; overflow-x: auto; } .pn-menu-rotulo { display: none; } .pn-campos, .pn-novo-usuario, .pn-planos { grid-template-columns: 1fr; } }
 .bf-campo small.neg { color: var(--red); font-weight: 600; }
+
+/* ---------- Consulta Simples: fluxo, faturamento, regras ---------- */
+.bf-fluxo { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 0; list-style: none; counter-reset: etapa; }
+.bf-fluxo li { counter-increment: etapa; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 6px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: #4d5d66; font-size: 11.5px; font-weight: 600; }
+.bf-fluxo li::before { content: counter(etapa); display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; background: var(--petrol); color: #fff; font-size: 10px; }
+.bf-fluxo li:not(:last-child)::after { content: "→"; margin-left: 4px; color: #a9b6bc; font-weight: 400; }
+.bf-sub-rbt { display: flex; flex-direction: column; gap: 3px; margin: 7px 0 0; }
+.bf-sub-rbt span { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; }
+.bf-sub-rbt input { width: 100%; min-width: 170px; }
+.bf-sub-faixa { display: inline-block; margin-top: 6px; padding: 3px 8px; border-radius: 6px; background: #f2faf5; color: var(--green); font-size: 10.5px; }
+.bf-regime-presumido { color: #3d4f8a; border-color: #c3cbe6; background: #f3f5fc; }
+.bf-regime-real { color: var(--petrol); border-color: #b9cbd4; background: var(--petrol-soft); }
+.bf-regras { margin-top: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.bf-regras summary { padding: 12px 16px; cursor: pointer; font-size: 13px; font-weight: 650; color: var(--petrol); }
+.bf-regras summary:hover { color: var(--bronze); }
+.bf-regras dl { display: grid; gap: 10px; margin: 0; padding: 0 16px; }
+.bf-regras dl > div { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.bf-regras dt { display: flex; flex-wrap: wrap; gap: 5px; align-items: flex-start; font-size: 12px; font-weight: 650; }
+.bf-regras dd { margin: 0; color: #4d5d66; font-size: 12.5px; line-height: 1.55; }
+.bf-regras > p { margin: 12px 16px 14px; color: var(--muted); font-size: 11.5px; }
+.bf-icone { width: 16px; height: 16px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+@media (max-width: 700px) { .bf-regras dl > div { grid-template-columns: 1fr; } }
+.bf-selo-empate { color: var(--petrol); border-color: #b9cbd4; background: var(--petrol-soft); }

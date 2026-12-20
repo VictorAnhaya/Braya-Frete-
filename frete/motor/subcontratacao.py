@@ -1,13 +1,17 @@
 """Consulta de regime dos subcontratados: quanto crédito a transportadora recupera com cada um.
 
 Para o mesmo frete e a mesma rota, compara até 15 transportadores (CNPJ ou CPF) pelo crédito de ICMS e de
-PIS/COFINS que a contratação gera:
+PIS/COFINS que a contratação gera. Fluxo: validar os documentos → consultar o cadastro na Receita → identificar o
+enquadramento → aplicar a regra de cada um → consolidar, comparar e ordenar.
 
-- CPF (transportador autônomo) e MEI: ICMS por crédito presumido, um % do ICMS da rota informado pelo usuário;
-  PIS/COFINS presumido de 75% das alíquotas (Lei 10.833/2003, art. 3º, §§ 19 e 20).
-- Simples Nacional: ICMS dentro do DAS usa a alíquota do DAS destacada no CT-e (digitada pelo usuário, porque não é
-  pública); fora do DAS usa a alíquota da rota. PIS/COFINS também de 75% das alíquotas (§§ 19 e 20).
-- Regime normal (Lucro Presumido ou Real): ICMS pela alíquota da rota e PIS/COFINS cheio.
+- Simples Nacional, dentro do DAS: o fornecedor informa o faturamento dos últimos 12 meses (RBT12); com ele saem a
+  faixa e a alíquota efetiva, e o crédito de ICMS é a parcela do ICMS dentro do DAS (`simples_nacional`).
+- Simples Nacional, fora do DAS (apuração regular do ICMS, ou faturamento acima do sublimite): alíquota da rota.
+- Simples e MEI: PIS/COFINS presumido de 75% das alíquotas (Lei 10.833/2003, art. 3º, §§ 19 e 20).
+- Lucro Presumido e Lucro Real: ICMS pela alíquota da rota e PIS/COFINS integral. O regime do fornecedor não muda a
+  alíquota do crédito da contratante; os dois ficam separados para o relatório mostrar o enquadramento de cada um.
+- MEI: ICMS por crédito presumido, um % do ICMS da rota informado pelo usuário.
+- Pessoa física (transportador autônomo): ICMS presumido como o MEI e PIS/COFINS presumido de 75% (§ 19, I).
 
 O crédito de PIS/COFINS só existe quando a contratante está no Lucro Real (não cumulativo).
 Este módulo só calcula: a consulta à Receita fica em `frete.consulta_cnpj`.
@@ -17,17 +21,22 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 
+from . import simples_nacional as sn
+
 LIMITE_DOCUMENTOS = 15
 FRACAO_PIS_COFINS_PRESUMIDO = 0.75
 
-CPF, MEI, SIMPLES, NORMAL, ERRO = "cpf", "mei", "simples", "normal", "erro"
+CPF, MEI, SIMPLES, PRESUMIDO, REAL, NORMAL, ERRO = "cpf", "mei", "simples", "presumido", "real", "normal", "erro"
 REGIMES = {
-    CPF: "Pessoa física (autônomo)",
-    MEI: "MEI",
     SIMPLES: "Simples Nacional",
-    NORMAL: "Regime normal",
+    PRESUMIDO: "Lucro Presumido",
+    REAL: "Lucro Real",
+    NORMAL: "Lucro Presumido ou Real",   # fora do Simples, sem forma de tributação declarada na base pública
+    MEI: "MEI",
+    CPF: "Pessoa física (autônomo)",
     ERRO: "Não identificado",
 }
+REGIMES_NORMAIS = (PRESUMIDO, REAL, NORMAL)
 
 _SEPARADORES = re.compile(r"[\s,;]+")
 _PESOS_CNPJ = (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)
@@ -123,6 +132,8 @@ class Cadastro:
     @classmethod
     def de_dict(cls, documento: str, dados: dict) -> "Cadastro":
         regime = dados.get("regime") if dados.get("regime") in REGIMES else ERRO
+        if regime == NORMAL:   # cache gravado antes da separação entre Presumido e Real
+            regime = _regime_da_tributacao(str(dados.get("tributacao", "")))
         return cls(documento, regime, str(dados.get("nome", "")), str(dados.get("situacao", "")),
                    str(dados.get("tributacao", "")), str(dados.get("uf", "")))
 
@@ -150,6 +161,15 @@ def _ultima_tributacao(regimes) -> str:
     return f"{forma} · {ultimo['ano']}" if ultimo.get("ano") else forma
 
 
+def _regime_da_tributacao(tributacao: str) -> str:
+    texto = tributacao.upper()
+    if texto.startswith("LUCRO REAL"):
+        return REAL
+    if texto.startswith("LUCRO PRESUMIDO"):
+        return PRESUMIDO
+    return NORMAL
+
+
 def cadastro_brasilapi(cnpj: str, dados: dict) -> Cadastro:
     """Resposta de https://brasilapi.com.br/api/cnpj/v1/{cnpj} (base pública de CNPJ da Receita)."""
     if _sim(dados.get("opcao_pelo_mei")):
@@ -158,11 +178,13 @@ def cadastro_brasilapi(cnpj: str, dados: dict) -> Cadastro:
         regime = SIMPLES
     else:
         regime = NORMAL
+    tributacao = "" if regime != NORMAL else _ultima_tributacao(dados.get("regime_tributario"))
+    if regime == NORMAL:
+        regime = _regime_da_tributacao(tributacao)
     return Cadastro(
         cnpj, regime, nome=str(dados.get("razao_social") or ""),
         situacao=str(dados.get("descricao_situacao_cadastral") or "").upper(),
-        tributacao="" if regime != NORMAL else _ultima_tributacao(dados.get("regime_tributario")),
-        uf=str(dados.get("uf") or ""),
+        tributacao=tributacao, uf=str(dados.get("uf") or ""),
     )
 
 
@@ -196,9 +218,9 @@ class Opcoes:
 
 @dataclass(frozen=True)
 class Escolha:
-    """Escolha por transportador do Simples: ICMS dentro ou fora do DAS e a alíquota do DAS no CT-e."""
+    """Por transportador do Simples: forma de recolhimento do ICMS e o faturamento de 12 meses pedido a ele."""
     dentro_do_das: bool = True
-    aliquota_das: float | None = None
+    rbt12: float | None = None
 
 
 @dataclass(frozen=True)
@@ -212,6 +234,7 @@ class Credito:
     regra_icms: str
     regra_pis_cofins: str
     pendencia: str = ""
+    apuracao: sn.Apuracao | None = None   # faixa e alíquota efetiva do Simples (dentro do DAS)
     posicao: int | None = None
     diferenca: float | None = None   # quanto fica abaixo do maior crédito
 
@@ -240,25 +263,22 @@ def calcular(cadastro: Cadastro, opcoes: Opcoes, escolha: Escolha | None = None)
     if cadastro.regime == ERRO:
         return Credito(cadastro, escolha, None, None, None, None, "", "", pendencia=cadastro.erro or "Regime não identificado.")
 
-    pendencia = ""
+    pendencia, apuracao = "", None
     if cadastro.regime in (CPF, MEI):
         icms_aliquota = opcoes.icms_rota * opcoes.presumido_icms / 100
         regra_icms = f"Presumido: {_fmt(opcoes.presumido_icms)} do ICMS da rota ({_fmt(opcoes.icms_rota)})"
     elif cadastro.regime == SIMPLES and escolha.dentro_do_das:
-        icms_aliquota = escolha.aliquota_das
-        regra_icms = "Dentro do DAS: alíquota do CT-e"
-        if icms_aliquota is None:
-            pendencia = "Informe a alíquota de ICMS do DAS que vem no CT-e."
+        icms_aliquota, regra_icms, pendencia, apuracao = _simples_dentro_do_das(escolha.rbt12, opcoes)
     elif cadastro.regime == SIMPLES:
         icms_aliquota = opcoes.icms_rota
-        regra_icms = f"Fora do DAS: alíquota da rota ({_fmt(opcoes.icms_rota)})"
+        regra_icms = f"Fora do DAS: apuração regular, alíquota da rota ({_fmt(opcoes.icms_rota)})"
     else:
         icms_aliquota = opcoes.icms_rota
-        regra_icms = f"Alíquota da rota ({_fmt(opcoes.icms_rota)})"
+        regra_icms = f"Destacado no CT-e: alíquota da rota ({_fmt(opcoes.icms_rota)})"
 
     if opcoes.pis_cofins <= 0:
         pis_cofins_aliquota, regra_pis_cofins = 0.0, "Sem crédito: contratante fora do Lucro Real"
-    elif cadastro.regime == NORMAL:
+    elif cadastro.regime in REGIMES_NORMAIS:
         pis_cofins_aliquota, regra_pis_cofins = opcoes.pis_cofins, f"Integral ({_fmt(opcoes.pis_cofins)})"
     else:
         pis_cofins_aliquota = opcoes.pis_cofins * FRACAO_PIS_COFINS_PRESUMIDO
@@ -268,7 +288,38 @@ def calcular(cadastro: Cadastro, opcoes: Opcoes, escolha: Escolha | None = None)
     pis_cofins = round(opcoes.frete * pis_cofins_aliquota / 100, 2)
     if not cadastro.ativo and not pendencia:
         pendencia = f"Situação na Receita: {cadastro.situacao or 'não informada'}. Não entra na comparação."
-    return Credito(cadastro, escolha, icms_aliquota, icms, pis_cofins_aliquota, pis_cofins, regra_icms, regra_pis_cofins, pendencia)
+    return Credito(cadastro, escolha, icms_aliquota, icms, pis_cofins_aliquota, pis_cofins, regra_icms, regra_pis_cofins,
+                   pendencia, apuracao)
+
+
+def _simples_dentro_do_das(rbt12: float | None, opcoes: Opcoes):
+    """ICMS dentro do DAS: faixa e alíquota efetiva pelo faturamento de 12 meses informado pelo fornecedor."""
+    if rbt12 is None:
+        return None, "Dentro do DAS", "Solicite ao fornecedor o faturamento dos últimos 12 meses (RBT12).", None
+    apuracao = sn.apurar(rbt12)
+    if apuracao is None:
+        return (None, "Dentro do DAS", "Faturamento acima de R$ 4,8 milhões: o fornecedor não cabe no Simples. "
+                "Confirme o regime com ele.", None)
+    if not apuracao.icms_no_das:
+        return (opcoes.icms_rota, f"{apuracao.faixa}ª faixa, acima do sublimite: ICMS fora do DAS, alíquota da rota "
+                f"({_fmt(opcoes.icms_rota)})", "", apuracao)
+    return (apuracao.icms, f"{apuracao.faixa}ª faixa · ICMS de {_fmt(round(apuracao.icms, 2))} dentro do DAS de "
+            f"{_fmt(round(apuracao.das_transporte, 2))}", "", apuracao)
+
+
+def consolidar(creditos: list[Credito]) -> dict:
+    """Resumo do comparativo: o maior e o menor crédito, a diferença entre eles e quantos ficaram de fora."""
+    ranqueados = [c for c in creditos if c.posicao]
+    maior = ranqueados[0] if ranqueados else None
+    menor = ranqueados[-1] if len(ranqueados) > 1 else None
+    por_regime: dict[str, int] = {}
+    for credito in creditos:
+        por_regime[credito.cadastro.nome_regime] = por_regime.get(credito.cadastro.nome_regime, 0) + 1
+    return {
+        "maior": maior, "menor": menor, "comparaveis": len(ranqueados), "fora": len(creditos) - len(ranqueados),
+        "amplitude": round(maior.total - menor.total, 2) if maior and menor else None,
+        "por_regime": por_regime,
+    }
 
 
 def comparar(cadastros: list[Cadastro], opcoes: Opcoes, escolhas: dict[str, Escolha] | None = None) -> list[Credito]:

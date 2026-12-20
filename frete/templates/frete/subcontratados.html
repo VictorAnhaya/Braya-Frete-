@@ -5,7 +5,10 @@
 {% csrf_token %}
 <section class="bf-painel reveal">
   <div class="bf-painel-cabeca"><div><h2>Consulta Simples: regime e crédito dos subcontratados</h2>
-    <p>Cole até {{ limite }} CNPJs ou CPFs de transportadores. O sistema identifica o regime de cada um na base da Receita e mostra quem gera mais crédito de ICMS e de PIS/COFINS para o mesmo frete e a mesma rota.</p></div></div>
+    <p>Cole até {{ limite }} CNPJs ou CPFs de transportadores. O sistema valida cada documento, identifica o enquadramento na base da Receita (Simples, Lucro Presumido, Lucro Real, MEI ou pessoa física), aplica a regra de crédito de cada um e mostra quem gera mais crédito de ICMS e de PIS/COFINS para o mesmo frete e a mesma rota.</p></div></div>
+  <ol class="bf-fluxo" aria-label="Etapas da consulta">
+    <li>Validar documentos</li><li>Consultar a Receita</li><li>Identificar o enquadramento</li><li>Aplicar a regra de cada um</li><li>Comparar e ordenar</li><li>Relatório</li>
+  </ol>
 
   <div class="bf-sub-form">
     <label class="bf-campo bf-sub-docs"><span>CNPJs ou CPFs · até {{ limite }}</span>
@@ -16,7 +19,7 @@
 
     <div class="bf-sub-opcoes">
       <label class="bf-campo"><span>Valor do frete comparado (R$)</span>
-        <input name="frete" value="{% if frete %}{{ frete|campo:2 }}{% endif %}" placeholder="10.000,00" inputmode="decimal" required></label>
+        <input name="frete" value="{% if frete %}{{ frete|num:2 }}{% endif %}" placeholder="10.000,00" inputmode="decimal" required></label>
       <div class="bf-od bf-sub-od">
         <label class="bf-campo"><span>Origem</span>
           <select name="origem" data-od="origem">{% for sigla, nome in siglas %}<option value="{{ sigla }}" {% if sigla == origem %}selected{% endif %}>{{ sigla }} · {{ nome }}</option>{% endfor %}</select></label>
@@ -42,7 +45,8 @@
 {% if consulta.creditos %}
 <section class="bf-painel reveal" aria-labelledby="bf-sub-resultado">
   <div class="bf-painel-cabeca"><div><h2 id="bf-sub-resultado">Quem gera mais crédito · frete de {{ frete|rs:2 }} de {{ origem }} para {{ destino }}</h2>
-    <p>Do maior para o menor crédito total. Para transportador do Simples, escolha se o ICMS está dentro do DAS e digite a alíquota que vem no CT-e: o resultado é refeito na hora.</p></div></div>
+    <p>Do maior para o menor crédito total. Para transportador do Simples, escolha a forma de recolhimento do ICMS. Dentro do DAS, peça a ele o faturamento dos últimos 12 meses: o sistema acha a faixa e a alíquota efetiva e refaz o ranking na hora.</p></div>
+    <button type="submit" name="formato" value="xlsx" class="light" data-baixar><svg class="bf-icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>Baixar relatório (Excel)</button></div>
 
   <div class="bf-kpis bf-kpis-compacto bf-sub-kpis">
     {% with m=consulta.melhor %}
@@ -50,7 +54,10 @@
       {% if m %}<strong>{{ m.total|rs:2 }}</strong><small>{% if m.cadastro.nome %}{{ m.cadastro.nome }}{% else %}{{ m.cadastro.documento|doc }}{% endif %} · {{ m.total|razao_total:frete|pct }} do frete</small>
       {% else %}<strong>—</strong><small>Nenhum transportador pôde ser comparado</small>{% endif %}</article>
     {% endwith %}
-    <article><span>Comparados</span><strong>{{ consulta.comparaveis }} de {{ consulta.creditos|length }}</strong><small>com regime identificado e situação ativa</small></article>
+    <article><span>Diferença entre o maior e o menor</span>
+      {% if consulta.resumo.amplitude is not None %}<strong>{{ consulta.resumo.amplitude|rs:2 }}</strong><small>escolhendo o 1º em vez do {{ consulta.comparaveis }}º</small>
+      {% else %}<strong>—</strong><small>precisa de dois transportadores comparáveis</small>{% endif %}</article>
+    <article><span>Comparados</span><strong>{{ consulta.comparaveis }} de {{ consulta.creditos|length }}</strong><small>{% for nome, n in consulta.resumo.por_regime.items %}{{ n }} {{ nome }}{% if not forloop.last %} · {% endif %}{% endfor %}</small></article>
     <article><span>Consulta na Receita</span><strong class="bf-kpi-texto">{% if consulta.consultado_em %}{{ consulta.consultado_em|date:'d/m/Y \à\s H:i' }}{% else %}Só CPF{% endif %}</strong><small>dados guardados por 7 dias</small></article>
   </div>
 
@@ -72,20 +79,31 @@
               <option value="dentro" {% if c.escolha.dentro_do_das %}selected{% endif %}>Dentro do DAS</option>
               <option value="fora" {% if not c.escolha.dentro_do_das %}selected{% endif %}>Fora do DAS</option>
             </select>
-            {% if c.escolha.dentro_do_das %}<label class="bf-sub-aliq"><input class="bf-in bf-in-curto{% if c.icms_aliquota is None %} bf-invalido{% endif %}" name="aliquota_{{ cad.documento }}" value="{{ c.escolha.aliquota_das|campo }}" placeholder="%" inputmode="decimal" data-recalcular aria-label="Alíquota de ICMS no DAS de {{ cad.nome|default:cad.documento }}">%</label>{% endif %}
           </div>
+          {% if c.escolha.dentro_do_das %}<label class="bf-sub-rbt"><span>Faturamento 12 meses (RBT12)</span><input class="bf-in{% if c.icms_aliquota is None %} bf-invalido{% endif %}" name="faturamento_{{ cad.documento }}" value="{% if c.escolha.rbt12 %}{{ c.escolha.rbt12|num:2 }}{% endif %}" placeholder="R$ informado pelo fornecedor" inputmode="decimal" data-recalcular aria-label="Faturamento dos últimos 12 meses de {{ cad.nome|default:cad.documento }}"></label>
+          {% if c.apuracao %}<span class="bf-sub-faixa"><b>{{ c.apuracao.faixa }}ª faixa</b> · DAS {{ c.apuracao.das_transporte|pct_de }}{% if c.apuracao.icms_no_das %} · ICMS {{ c.apuracao.icms|pct_de }}{% endif %}</span>{% endif %}{% endif %}
           {% endif %}
-          <small class="bf-sub-detalhe">{{ c.regra_icms|default:"—" }}</small></td>
+          {% if not c.apuracao or not c.apuracao.icms_no_das %}<small class="bf-sub-detalhe">{{ c.regra_icms|default:"—" }}</small>{% endif %}</td>
         <td class="bf-num">{% if c.icms is not None %}{{ c.icms|rs:2 }}<small class="bf-sub-detalhe">{{ c.icms_aliquota|pct_de }}</small>{% else %}—{% endif %}</td>
         <td class="bf-num">{% if c.pis_cofins is not None %}{{ c.pis_cofins|rs:2 }}<small class="bf-sub-detalhe">{{ c.regra_pis_cofins }}</small>{% else %}—{% endif %}</td>
         <td class="bf-num bf-preco">{% if c.total is not None %}{{ c.total|rs:2 }}<small class="bf-sub-detalhe">{{ c.total|razao_total:frete|pct }} do frete</small>{% else %}—{% endif %}</td>
-        <td class="bf-num">{% if c.maior %}<span class="bf-selo bf-selo-precificado">Maior crédito</span>{% elif c.posicao %}<span class="neg">{{ c.diferenca|rs:2 }}</span>{% elif c.pendencia %}<span class="bf-sub-pendencia">{{ c.pendencia }}</span>{% endif %}</td>
+        <td class="bf-num">{% if c.maior %}<span class="bf-selo bf-selo-precificado">Maior crédito</span>{% elif c.posicao and not c.diferenca %}<span class="bf-selo bf-selo-empate">Empata com o 1º</span>{% elif c.posicao %}<span class="neg">{{ c.diferenca|rs:2 }}</span>{% elif c.pendencia %}<span class="bf-sub-pendencia">{{ c.pendencia }}</span>{% endif %}</td>
       </tr>
       {% endwith %}{% endfor %}
       </tbody>
     </table>
   </div>
-  <p class="bf-nota">PIS/COFINS de CPF, MEI e Simples: crédito presumido de 75% das alíquotas (Lei 10.833/2003, art. 3º, §§ 19 e 20). Os valores são estimativas para comparar transportadores; o crédito efetivo depende do CT-e e da escrituração.</p>
+  <details class="bf-regras">
+    <summary>Como o crédito é calculado em cada enquadramento</summary>
+    <dl>
+      <div><dt><span class="bf-regime bf-regime-simples">Simples · dentro do DAS</span></dt><dd>Com o faturamento dos últimos 12 meses do fornecedor saem a faixa e a alíquota efetiva: transporte de cargas usa o Anexo III sem o ISS, mais o ICMS do Anexo I (LC 123/2006, art. 18, § 5º-E). O crédito de ICMS é a parcela do ICMS dentro do DAS. Acima de R$ 3,6 milhões o ICMS sai do DAS.</dd></div>
+      <div><dt><span class="bf-regime bf-regime-simples">Simples · fora do DAS</span></dt><dd>Apuração regular do ICMS: crédito pela alíquota da rota.</dd></div>
+      <div><dt><span class="bf-regime bf-regime-presumido">Lucro Presumido</span> <span class="bf-regime bf-regime-real">Lucro Real</span></dt><dd>ICMS destacado pela alíquota da rota e PIS/COFINS integral. O regime do fornecedor não muda o crédito da contratante.</dd></div>
+      <div><dt><span class="bf-regime bf-regime-mei">MEI</span> <span class="bf-regime bf-regime-cpf">Pessoa física</span></dt><dd>ICMS por crédito presumido, no % do ICMS da rota informado acima.</dd></div>
+      <div><dt>PIS/COFINS</dt><dd>Simples, MEI e pessoa física: crédito presumido de 75% das alíquotas (Lei 10.833/2003, art. 3º, §§ 19 e 20). Só existe com a contratante no Lucro Real.</dd></div>
+    </dl>
+    <p>Os valores são estimativas para comparar transportadores; o crédito efetivo depende do CT-e, da escrituração e da legislação da UF.</p>
+  </details>
 </section>
 {% endif %}
 </form>
