@@ -1,7 +1,6 @@
 """Entrar (senha e, se ativada, código do aplicativo), sair, minha conta, troca de senha e duas etapas."""
 from __future__ import annotations
 
-import base64
 import time
 
 import segno
@@ -137,8 +136,8 @@ def senha(request):
 
 
 def _qr(texto: str) -> str:
-    svg = segno.make(texto, error="m").svg_inline(scale=5, dark="#16212b", light="#ffffff", border=2)
-    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+    """QR code como data URI. O svg_data_uri inclui o xmlns, sem o qual o navegador não mostra SVG dentro de <img>."""
+    return segno.make(texto, error="m").svg_data_uri(scale=5, dark="#16212b", light="#ffffff", border=2)
 
 
 @login_required

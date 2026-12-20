@@ -196,6 +196,13 @@ class DuasEtapasTests(TestCase):
         sessao.save()
         self.assertRedirects(self.client.post(reverse("contas:codigo"), {"codigo": codigo_atual(segredo, 1)}), reverse("entrar"))
 
+    def test_qr_code_e_uma_imagem_valida(self):
+        from urllib.parse import unquote
+        self.client.force_login(self.equipe)
+        qr = self.client.get(reverse("contas:dois_fatores")).context["qr"]
+        self.assertTrue(qr.startswith("data:image/svg+xml"))
+        self.assertIn("xmlns='http://www.w3.org/2000/svg'", unquote(qr))   # sem isso a imagem aparece quebrada
+
     def test_equipe_nao_desliga_as_duas_etapas(self):
         self.client.force_login(self.equipe)
         segredo, _ = self.ativar()
