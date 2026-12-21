@@ -1,30 +1,58 @@
-{% extends 'frete/base.html' %}
-{% block title %}Verificação em duas etapas · BrayaFrete{% endblock %}
-{% block content %}
-<section class="bf-entrar bf-entrar-largo">
-  <h1>Verificação em duas etapas</h1>
-  {% if perfil.totp_ativo and not sessao_ok %}
-    <p>Confirme o código do aplicativo para continuar.</p>
-    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="confirmar_sessao">
-      <label>Código<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="6" class="bf-codigo"></label>
-      <button type="submit">Confirmar</button></form>
-  {% elif perfil.totp_ativo %}
-    <p class="pos"><strong>Ativada.</strong> Ao entrar, além da senha, o BrayaFrete pede o código do aplicativo.</p>
-    {% if obrigatoria %}<p class="bf-nota">Para a equipe do BrayaFrete ela é obrigatória e não pode ser desativada.</p>
-    {% else %}
-    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="desativar">
-      <label>Para desativar, digite o código atual<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required maxlength="6" class="bf-codigo"></label>
-      <button type="submit" class="light">Desativar</button></form>
-    {% endif %}
+{% extends 'contas/base_seguro.html' %}
+{% block title %}Verificação em duas etapas{% endblock %}
+{% block topo %}
+  {% if not obrigatoria or sessao_ok %}<a href="{% url 'contas:minha_conta' %}">Minha conta</a>{% endif %}
+  <form method="post" action="{% url 'sair' %}">{% csrf_token %}<button type="submit">Sair</button></form>
+{% endblock %}
+
+{% block lado %}
+{% if perfil.totp_ativo %}{% include 'contas/_celular.html' %}{% else %}
+<div class="bs-qr">
+  <p class="bs-qr-titulo">Leia com o celular</p>
+  <img src="{{ qr }}" alt="QR code para cadastrar o BrayaFrete no aplicativo autenticador" width="220" height="220">
+  <p class="bs-qr-chave"><small>Sem câmera? Digite esta chave no aplicativo:</small><code>{{ segredo }}</code></p>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block conteudo %}
+{% if perfil.totp_ativo and not sessao_ok %}
+  <p class="bs-selo"><span class="bs-ponto" aria-hidden="true"></span>Senha confirmada · falta 1 passo</p>
+  <h1>Pegue o código no seu celular</h1>
+  <p class="bs-texto">Para entrar{% if obrigatoria %} no painel{% endif %}, digite os 6 números que o aplicativo autenticador mostra para <strong>BrayaFrete</strong>.</p>
+  <form method="post" class="bs-form">{% csrf_token %}<input type="hidden" name="acao" value="confirmar_sessao">
+    <label for="campo-codigo">Código de 6 números</label>
+    <input id="campo-codigo" class="bs-campo" name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required autofocus>
+    <button type="submit" class="bs-botao">Confirmar código</button>
+  </form>
+  {% include 'contas/_ajuda_codigo.html' %}
+
+{% elif perfil.totp_ativo %}
+  <p class="bs-selo"><span class="bs-ponto" aria-hidden="true"></span>Ativada</p>
+  <h1>Sua conta está protegida</h1>
+  <p class="bs-texto">Ao entrar, além da senha, o BrayaFrete pede o código do aplicativo autenticador. Restam <strong>{{ perfil.codigos_recuperacao|length }}</strong> códigos de recuperação.</p>
+  {% if obrigatoria %}
+    <p class="bs-nota">Para a equipe do BrayaFrete ela é obrigatória e não pode ser desativada.</p>
   {% else %}
-    <p>{% if obrigatoria %}Para a equipe do BrayaFrete ela é obrigatória. {% endif %}Instale um aplicativo autenticador no celular (Google Authenticator, Microsoft Authenticator ou outro), leia o QR code e digite o código que aparecer.</p>
-    <div class="bf-qr">
-      <img src="{{ qr }}" alt="QR code para o aplicativo autenticador" width="200" height="200">
-      <div><small>Sem câmera? Digite esta chave no aplicativo:</small><code>{{ segredo }}</code></div>
-    </div>
-    <form method="post">{% csrf_token %}<input type="hidden" name="acao" value="ativar">
-      <label>Código de 6 números<input name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="6" class="bf-codigo"></label>
-      <button type="submit">Ativar</button></form>
+  <form method="post" class="bs-form">{% csrf_token %}<input type="hidden" name="acao" value="desativar">
+    <label for="campo-codigo">Para desativar, digite o código atual</label>
+    <input id="campo-codigo" class="bs-campo" name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required>
+    <button type="submit" class="bs-botao bs-botao-sutil">Desativar a verificação</button>
+  </form>
   {% endif %}
-</section>
+
+{% else %}
+  <p class="bs-selo"><span class="bs-ponto" aria-hidden="true"></span>{% if obrigatoria %}Obrigatória para a equipe{% else %}Proteção extra da sua conta{% endif %}</p>
+  <h1>Ative a verificação em duas etapas</h1>
+  <ol class="bs-passos">
+    <li>Instale um aplicativo autenticador no celular: Google Authenticator, Microsoft Authenticator ou outro.</li>
+    <li>No aplicativo, toque em adicionar e leia o QR code ao lado.</li>
+    <li>Digite abaixo o código de 6 números que aparecer.</li>
+  </ol>
+  <form method="post" class="bs-form">{% csrf_token %}<input type="hidden" name="acao" value="ativar">
+    <label for="campo-codigo">Código de 6 números</label>
+    <input id="campo-codigo" class="bs-campo" name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" required autofocus>
+    <button type="submit" class="bs-botao">Ativar</button>
+  </form>
+{% endif %}
 {% endblock %}

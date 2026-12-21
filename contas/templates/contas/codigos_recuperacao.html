@@ -1,10 +1,19 @@
-{% extends 'frete/base.html' %}
-{% block title %}Códigos de recuperação · BrayaFrete{% endblock %}
-{% block content %}
-<section class="bf-entrar bf-entrar-largo">
-  <h1>Guarde os códigos de recuperação</h1>
-  <p>Verificação em duas etapas ativada. Se perder o celular, entre com um destes códigos no lugar do código do aplicativo. <strong>Cada um vale uma vez e eles não aparecem de novo.</strong></p>
-  <ul class="bf-codigos">{% for c in codigos %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
-  <a class="button" href="{% url 'contas:minha_conta' %}">Já guardei</a>
-</section>
+{% extends 'contas/base_seguro.html' %}
+{% block title %}Códigos de recuperação{% endblock %}
+{% block lado %}
+<div class="bs-qr bs-codigos">
+  <p class="bs-qr-titulo">Seus 8 códigos de recuperação</p>
+  <ul id="codigos-recuperacao">{% for c in codigos %}<li><code>{{ c }}</code></li>{% endfor %}</ul>
+  <div class="bs-codigos-acoes">
+    <button type="button" class="bs-chip bs-chip-claro" data-copiar="codigos-recuperacao">Copiar todos</button>
+    <button type="button" class="bs-chip bs-chip-claro" data-imprimir>Imprimir</button>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<p class="bs-selo"><span class="bs-ponto" aria-hidden="true"></span>Verificação ativada</p>
+<h1>Guarde os códigos de recuperação</h1>
+<p class="bs-texto">Se perder o celular, entre com um destes códigos de recuperação no lugar do código do aplicativo. <strong>Cada um vale uma vez e eles não aparecem de novo.</strong></p>
+<p class="bs-nota">Guarde num lugar seguro e fora do computador: impresso, num cofre de senhas ou com o responsável pela empresa.</p>
+<a class="bs-botao" href="{% url 'contas:minha_conta' %}">Já guardei os códigos</a>
 {% endblock %}

@@ -293,6 +293,16 @@
     } catch (erro) { /* sem permissão: a pessoa seleciona e copia à mão */ }
   }));
 
+  /* ---------- Telas de segurança: ajuda que foca o campo, e imprimir os códigos ---------- */
+  document.querySelectorAll('[data-foco]').forEach((link) => link.addEventListener('click', () => {
+    const campo = document.getElementById(link.dataset.foco);
+    if (!campo) return;
+    campo.setAttribute('inputmode', 'text');
+    campo.placeholder = 'ABCD-EF12-3456';
+    setTimeout(() => campo.focus(), 0);
+  }));
+  document.querySelectorAll('[data-imprimir]').forEach((botao) => botao.addEventListener('click', () => window.print()));
+
   /* As animações de entrada rodam uma vez; depois a classe sai para a troca de blocos comparar só o conteúdo. */
   setTimeout(() => document.querySelectorAll('.reveal').forEach((el) => el.classList.remove('reveal')), 900);
 })();

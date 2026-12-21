@@ -562,3 +562,100 @@ html { scroll-padding-top: 96px; }
 .bf-icone { width: 16px; height: 16px; margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
 @media (max-width: 700px) { .bf-regras dl > div { grid-template-columns: 1fr; } }
 .bf-selo-empate { color: var(--petrol); border-color: #b9cbd4; background: var(--petrol-soft); }
+
+/* ---------- Telas de segurança (modelo 3: escuro, com o celular) ---------- */
+.bs-corpo { position: relative; min-height: 100vh; margin: 0; overflow-x: hidden; overflow-x: clip; background: #0f1820; color: #fff; font-family: var(--fonte); }
+.bs-brilho { position: absolute; left: 6%; top: 18%; width: min(560px, 80vw); height: min(560px, 80vw); border-radius: 50%; background: radial-gradient(circle, rgba(30, 138, 118, .32), rgba(30, 138, 118, 0) 68%); pointer-events: none; }
+.bs-topo { position: relative; width: 100%; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 16px; max-width: 1180px; margin: 0 auto; padding: 32px 40px 0; }
+.bs-marca { display: inline-flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 600; }
+.bs-marca img { border-radius: 10px; border: 1px solid rgba(127, 209, 191, .35); }
+.bs-marca b, .bs-mini b { color: var(--bronze-claro); font-weight: inherit; }
+.bs-topo-acoes { display: flex; align-items: center; gap: 18px; }
+.bs-topo-acoes form { margin: 0; }
+.bs-topo-acoes a, .bs-topo-acoes button { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #a9bcc2; font: 500 14px var(--fonte); text-decoration: none; cursor: pointer; }
+.bs-topo-acoes a:hover, .bs-topo-acoes button:hover { color: #fff; background: none; }
+.bs-grade { position: relative; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; align-items: center; max-width: 1180px; min-height: calc(100vh - 110px); margin: 0 auto; padding: 24px 40px 48px; box-sizing: border-box; outline: none; }
+.bs-lado { display: flex; justify-content: center; }
+.bs-conteudo { max-width: 480px; animation: bf-surgir .5s var(--ease) both; }
+.bs-conteudo h1 { margin: 0 0 12px; font-size: 42px; line-height: 1.1; font-weight: 800; letter-spacing: -1px; color: #fff; }
+.bs-texto { margin: 0; font-size: 16px; line-height: 1.6; color: #a9bcc2; }
+.bs-texto strong { color: #fff; }
+.bs-nota { margin: 16px 0 0; font-size: 13.5px; line-height: 1.55; color: #8fa5ad; }
+.bs-selo { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 6px 12px; border-radius: 999px; background: rgba(127, 209, 191, .12); color: var(--bronze-claro); font-size: 12.5px; font-weight: 600; }
+.bs-ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--bronze-claro); animation: bs-pulsar 1.6s ease-in-out infinite; }
+@keyframes bs-pulsar { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+.bs-form { display: flex; flex-direction: column; gap: 14px; margin-top: 30px; }
+.bs-form label { font-size: 13px; font-weight: 600; color: #c9d8dc; }
+.bs-campo { width: 100%; height: 76px; box-sizing: border-box; padding: 0 22px; border: 2px solid #2c3f4b; border-radius: 16px; background: #16212b; color: #fff; font: 700 32px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: 10px; font-variant-numeric: tabular-nums; transition: border-color .2s, box-shadow .2s; }
+.bs-campo::placeholder { color: #3f5462; }
+.bs-campo:focus { outline: none; border-color: var(--bronze-claro); box-shadow: 0 0 0 5px rgba(127, 209, 191, .14); }
+.bs-botao, a.bs-botao { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--bronze-claro); color: #0f1820; font: 700 17px var(--fonte); text-decoration: none; cursor: pointer; transition: background-color .18s, transform .18s; }
+a.bs-botao { margin-top: 28px; }
+.bs-botao:hover:not(:disabled), a.bs-botao:hover { background: #a8e6d8; color: #0f1820; transform: translateY(-1px); box-shadow: none; }
+.bs-botao:focus-visible, .bs-chip:focus-visible { outline: 3px solid rgba(127, 209, 191, .55); outline-offset: 2px; }
+.bs-botao-sutil { background: transparent; border: 1px solid #2c3f4b; color: #c9d8dc; }
+.bs-botao-sutil:hover:not(:disabled) { background: #16212b; color: #fff; }
+.bs-ajudas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.bs-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid #2c3f4b; border-radius: 12px; background: transparent; color: #c9d8dc; font: 600 14px var(--fonte); text-decoration: none; cursor: pointer; transition: border-color .18s, color .18s; }
+.bs-chip:hover { border-color: var(--bronze-claro); color: #fff; background: transparent; box-shadow: none; }
+.bs-chip svg { width: 16px; height: 16px; fill: none; stroke: var(--bronze-claro); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bs-ajuda { display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #16212b; border: 1px solid #2c3f4b; color: #c9d8dc; font-size: 14px; line-height: 1.55; }
+.bs-ajuda:target { display: block; animation: bf-surgir .3s var(--ease) both; }
+.bs-msg { margin: 0 0 18px; padding: 12px 16px; border-radius: 12px; border: 1px solid #2c3f4b; background: #16212b; color: #e6eef0; font-size: 14px; }
+.bs-msg-error { border-color: rgba(240, 128, 112, .55); background: rgba(176, 58, 42, .18); color: #ffd7d0; }
+.bs-msg-warning { border-color: rgba(240, 192, 112, .5); background: rgba(138, 90, 18, .22); color: #ffe7bf; }
+.bs-msg-success { border-color: rgba(127, 209, 191, .5); background: rgba(30, 138, 118, .18); color: #d6f5ee; }
+.bs-passos { margin: 18px 0 0; padding-left: 22px; display: grid; gap: 8px; color: #a9bcc2; font-size: 15px; line-height: 1.5; }
+.bs-passos li::marker { color: var(--bronze-claro); font-weight: 700; }
+
+/* celular ilustrado (o código fica escondido: é só para mostrar onde ele aparece) */
+.bs-celular { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+.bs-celular figcaption { max-width: 260px; text-align: center; font-size: 13px; color: #8fa5ad; }
+.bs-tela { width: 270px; height: 540px; box-sizing: border-box; padding: 28px 18px; border: 14px solid #1b2a35; border-radius: 44px; background: #f5f7f6; color: var(--ink); display: flex; flex-direction: column; gap: 14px; box-shadow: 0 0 0 1px #2c3f4b, 0 40px 90px -30px rgba(0, 0, 0, .7); }
+.bs-alto-falante { align-self: center; width: 70px; height: 6px; border-radius: 3px; background: #c9d4d6; }
+.bs-app { margin: 8px 4px 0; font-size: 17px; font-weight: 700; }
+.bs-item { padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.bs-item small { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+.bs-item > span { display: block; margin-top: 6px; font: 700 20px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; color: #9aa7ad; }
+.bs-item-ativo { padding: 16px; border: 2px solid var(--bronze); box-shadow: 0 10px 24px -14px rgba(30, 138, 118, .6); }
+.bs-item-topo { display: flex; align-items: center; gap: 8px; }
+.bs-item-topo strong { font-size: 12.5px; }
+.bs-item-topo small { margin-left: auto; font-weight: 500; }
+.bs-mini { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 7px; background: var(--ink); color: #fff; font-size: 11px; font-weight: 800; }
+.bs-item-codigo { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.bs-item-codigo span { font: 700 26px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 3px; color: var(--bronze); }
+.bs-item-codigo svg { width: 26px; height: 26px; }
+.bs-anel-fundo, .bs-anel { fill: none; stroke-width: 3; }
+.bs-anel-fundo { stroke: var(--line); }
+.bs-anel { stroke: var(--bronze); stroke-linecap: round; stroke-dasharray: 56.5; transform: rotate(-90deg); transform-origin: 12px 12px; animation: bs-anel 30s linear infinite; }
+@keyframes bs-anel { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 56.5; } }
+
+/* cartão do QR code e dos códigos de recuperação */
+.bs-qr { width: 340px; box-sizing: border-box; padding: 28px; border-radius: 24px; background: #f5f7f6; color: var(--ink); text-align: center; box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .7); }
+.bs-qr-titulo { margin: 0 0 16px; font-size: 15px; font-weight: 700; }
+.bs-qr img { display: block; width: 220px; height: 220px; margin: 0 auto; border-radius: 12px; background: #fff; }
+.bs-qr-chave { margin: 18px 0 0; }
+.bs-qr-chave small { display: block; margin-bottom: 6px; font-size: 12px; color: var(--muted); }
+.bs-qr-chave code { font: 700 14px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 1px; word-break: break-all; }
+.bs-codigos ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.bs-codigos li { padding: 10px 6px; border: 1px dashed #b9c6c9; border-radius: 10px; background: #fff; }
+.bs-codigos code { font: 700 13.5px ui-monospace, Menlo, Consolas, monospace; letter-spacing: .5px; }
+.bs-codigos-acoes { display: flex; justify-content: center; gap: 10px; margin-top: 18px; }
+.bs-chip-claro { border-color: #c9d4d6; color: var(--ink); }
+.bs-chip-claro:hover { border-color: var(--bronze); color: var(--ink); }
+
+@media (max-width: 900px) {
+  .bs-grade { grid-template-columns: 1fr; gap: 28px; min-height: 0; padding: 24px 20px 40px; }
+  .bs-topo { padding: 22px 20px 0; }
+  .bs-lado { order: 2; }
+  .bs-celular { display: none; }
+  .bs-conteudo { max-width: none; }
+  .bs-conteudo h1 { font-size: 32px; }
+  .bs-qr { width: 100%; max-width: 340px; }
+}
+@media print {
+  .bs-corpo { background: #fff; color: #000; }
+  .bs-topo, .bs-brilho, .bs-conteudo, .bs-codigos-acoes { display: none; }
+  .bs-grade { display: block; min-height: 0; }
+  .bs-qr { box-shadow: none; }
+}

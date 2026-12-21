@@ -1,0 +1,28 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0f1820">
+<title>{% block title %}Verificação em duas etapas{% endblock %} · BrayaFrete</title>
+<link rel="icon" type="image/svg+xml" href="{% static 'frete/marca.svg' %}">
+<link rel="stylesheet" href="{% static 'frete/app.css' %}">
+</head>
+<body class="bs-corpo">
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="bs-brilho" aria-hidden="true"></div>
+<header class="bs-topo">
+  <span class="bs-marca"><img src="{% static 'frete/marca.svg' %}" alt="" width="38" height="38"><span>Braya<b>Frete</b></span></span>
+  <div class="bs-topo-acoes">{% block topo %}{% endblock %}</div>
+</header>
+<main id="conteudo" class="bs-grade{% block grade %}{% endblock %}" tabindex="-1">
+  <div class="bs-lado">{% block lado %}{% include 'contas/_celular.html' %}{% endblock %}</div>
+  <section class="bs-conteudo">
+    {% for message in messages %}<div class="bs-msg bs-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</div>{% endfor %}
+    {% block conteudo %}{% endblock %}
+  </section>
+</main>
+<script src="{% static 'frete/app.js' %}" defer></script>
+</body>
+</html>

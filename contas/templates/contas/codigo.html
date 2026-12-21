@@ -1,15 +1,15 @@
-{% extends 'frete/base.html' %}
-{% load static %}
-{% block title %}Código de verificação · BrayaFrete{% endblock %}
-{% block content %}
-<section class="bf-entrar">
-  <img src="{% static 'frete/marca.svg' %}" alt="" width="44" height="44">
-  <h1>Código de verificação</h1>
-  <p>Abra o aplicativo autenticador no celular e digite o código de 6 números. Sem o celular, use um dos códigos de recuperação.</p>
-  <form method="post">
-    {% csrf_token %}
-    <label>Código<input type="text" name="codigo" inputmode="numeric" autocomplete="one-time-code" required autofocus maxlength="20" class="bf-codigo"></label>
-    <button type="submit">Confirmar</button>
-  </form>
-</section>
+{% extends 'contas/base_seguro.html' %}
+{% block title %}Código de verificação{% endblock %}
+{% block topo %}<a href="{% url 'entrar' %}">Entrar com outra conta</a>{% endblock %}
+{% block conteudo %}
+<p class="bs-selo"><span class="bs-ponto" aria-hidden="true"></span>Senha confirmada · falta 1 passo</p>
+<h1>Pegue o código no seu celular</h1>
+<p class="bs-texto">No aplicativo autenticador, procure <strong>BrayaFrete</strong> e digite os 6 números que estão aparecendo agora.</p>
+<form method="post" class="bs-form">
+  {% csrf_token %}
+  <label for="campo-codigo">Código de 6 números</label>
+  <input id="campo-codigo" class="bs-campo" type="text" name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="20" required autofocus>
+  <button type="submit" class="bs-botao">Confirmar código</button>
+</form>
+{% include 'contas/_ajuda_codigo.html' %}
 {% endblock %}

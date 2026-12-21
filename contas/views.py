@@ -76,7 +76,7 @@ def codigo(request):
         ip = seguranca.ip_de(request)
         if seguranca.travado(usuario.username, ip):
             messages.error(request, MENSAGEM_TRAVA)
-            return render(request, "contas/codigo.html")
+            return render(request, "contas/codigo.html", {"nome_conta": usuario.username})
         perfil = perfil_de(usuario)
         digitado = request.POST.get("codigo", "").strip()
         passo = totp.conferir(totp.decifrar(perfil.totp_segredo), digitado, perfil.totp_ultimo_passo)
@@ -92,7 +92,7 @@ def codigo(request):
             seguranca.anotar_tentativa(usuario.username, ip, False, etapa="codigo")
             seguranca.registrar(request, "codigo_errado", "", usuario=usuario, nivel=Evento.ALERTA)
             messages.error(request, "Código inválido ou já usado.")
-            return render(request, "contas/codigo.html")
+            return render(request, "contas/codigo.html", {"nome_conta": usuario.username})
         if passo is not None:
             perfil.totp_ultimo_passo = passo
         perfil.save(update_fields=["totp_ultimo_passo", "codigos_recuperacao"])
@@ -103,7 +103,7 @@ def codigo(request):
                                 usuario=usuario, nivel=Evento.ALERTA)
             messages.warning(request, f"Você usou um código de recuperação. Restam {len(perfil.codigos_recuperacao)}.")
         return _concluir(request, usuario, pendente.get("proximo", ""), com_codigo=True)
-    return render(request, "contas/codigo.html")
+    return render(request, "contas/codigo.html", {"nome_conta": usuario.username})
 
 
 @require_POST
@@ -182,7 +182,8 @@ def dois_fatores(request):
             request.session["2fa_ok"] = True
             return redirect(_destino(request, ""))
 
-    contexto = {"perfil": perfil, "obrigatoria": request.user.is_staff, "sessao_ok": bool(request.session.get("2fa_ok"))}
+    contexto = {"perfil": perfil, "obrigatoria": request.user.is_staff, "sessao_ok": bool(request.session.get("2fa_ok")),
+                "nome_conta": request.user.username}
     if not perfil.totp_ativo:
         segredo = request.session.get("totp_novo") or totp.novo_segredo()
         request.session["totp_novo"] = segredo
